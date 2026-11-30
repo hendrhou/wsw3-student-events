@@ -1,7 +1,9 @@
 package httpx
 
 import (
+	"context"
 	"log/slog"
+	"net/http"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -43,5 +45,27 @@ func Recovery(logger *slog.Logger) gin.HandlerFunc {
 func Healthz(r *gin.Engine) {
 	r.GET("/healthz", func(c *gin.Context) {
 		c.JSON(200, gin.H{"status": "ok"})
+	})
+}
+
+// Readyz checks whether the service dependencies are available.
+func Readyz(r *gin.Engine, checks map[string]func(context.Context) error) {
+	r.GET("/ready", func(c *gin.Context) {
+		ctx, cancel := context.WithTimeout(c.Request.Context(), 3*time.Second)
+		defer cancel()
+
+		for name, check := range checks {
+			if err := check(ctx); err != nil {
+				c.JSON(http.StatusServiceUnavailable, gin.H{
+					"status":     "not ready",
+					"dependency": name,
+				})
+				return
+			}
+		}
+
+		c.JSON(http.StatusOK, gin.H{
+			"status": "ready",
+		})
 	})
 }

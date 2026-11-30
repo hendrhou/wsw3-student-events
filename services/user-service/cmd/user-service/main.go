@@ -21,6 +21,7 @@ import (
 )
 
 func main() {
+	httpx.RunHealthcheck()
 	observability, err := telemetry.Start("user-service")
 	if err != nil {
 		slog.Error("telemetry configuration invalid", "error", err)
@@ -91,6 +92,9 @@ func main() {
 	router := gin.New()
 	router.Use(observability.Middleware(), httpx.RequestLogger(logger), httpx.Recovery(logger))
 	httpx.Healthz(router)
+	httpx.Readyz(router, map[string]func(context.Context) error{
+		"postgres": st.Ping,
+	})
 	http.RegisterRoutes(router, &http.Handlers{
 		Store:         st,
 		Issuer:        issuer,

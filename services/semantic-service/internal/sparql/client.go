@@ -77,6 +77,12 @@ func (c *Client) Select(ctx context.Context, query string) ([]Binding, error) {
 	return out, nil
 }
 
+// Ping checks whether the SPARQL dataset is available.
+func (c *Client) Ping(ctx context.Context) error {
+	_, err := c.Select(ctx, "SELECT ?s WHERE { ?s ?p ?o } LIMIT 1")
+	return err
+}
+
 // IsEmpty reports whether the dataset has any triples (used to seed once).
 func (c *Client) IsEmpty(ctx context.Context) (bool, error) {
 	rows, err := c.Select(ctx, "SELECT (COUNT(*) AS ?n) WHERE { ?s ?p ?o }")

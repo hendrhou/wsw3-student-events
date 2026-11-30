@@ -3,6 +3,7 @@ package blobstore
 import (
 	"bytes"
 	"context"
+	"errors"
 	"io"
 
 	"github.com/minio/minio-go/v7"
@@ -32,6 +33,18 @@ func NewMinIO(ctx context.Context, endpoint, accessKey, secretKey, bucket string
 		}
 	}
 	return &MinIO{client: client, bucket: bucket}, nil
+}
+
+// Ping checks whether MinIO and the required bucket are available.
+func (s *MinIO) Ping(ctx context.Context) error {
+	exists, err := s.client.BucketExists(ctx, s.bucket)
+	if err != nil {
+		return err
+	}
+	if !exists {
+		return errors.New("MinIO bucket unavailable")
+	}
+	return nil
 }
 
 func (s *MinIO) Put(ctx context.Context, key, contentType string, data []byte) error {

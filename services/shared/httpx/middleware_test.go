@@ -2,7 +2,9 @@ package httpx
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -86,5 +88,67 @@ func TestHealthz(t *testing.T) {
 	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/healthz", nil))
 	if w.Code != 200 {
 		t.Fatalf("expected 200, got %d", w.Code)
+	}
+}
+
+func TestReadyz(t *testing.T) {
+	tests := []struct {
+		name        string
+		postgresErr error
+		minioErr    error
+		expected    int
+	}{
+		{
+			name:     "all dependencies available",
+			expected: http.StatusOK,
+		},
+		{
+			name:        "postgres unavailable",
+			postgresErr: errors.New("database unavailable"),
+			expected:    http.StatusServiceUnavailable,
+		},
+		{
+			name:     "minio unavailable",
+			minioErr: errors.New("storage unavailable"),
+			expected: http.StatusServiceUnavailable,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := testRouter(
+				slog.New(slog.NewJSONHandler(&bytes.Buffer{}, nil)),
+			)
+
+			Readyz(r, map[string]func(context.Context) error{
+				"postgres": func(ctx context.Context) error {
+					return tt.postgresErr
+				},
+				"minio": func(ctx context.Context) error {
+					return tt.minioErr
+				},
+			})
+
+			w := httptest.NewRecorder()
+			r.ServeHTTP(w, httptest.NewRequest(
+				http.MethodGet, "/ready", nil,
+			))
+
+			if w.Code != tt.expected {
+				t.Fatalf("expected %d, got %d",
+					tt.expected, w.Code)
+			}
+
+			// Liveness must remain available.
+			health := httptest.NewRecorder()
+			r.ServeHTTP(health, httptest.NewRequest(
+				http.MethodGet, "/healthz", nil,
+			))
+
+			if health.Code != http.StatusOK {
+				t.Fatalf("healthz expected 200, got %d",
+					health.Code)
+			}
+		})
 	}
 }

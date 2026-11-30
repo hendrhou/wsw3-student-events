@@ -21,6 +21,7 @@ import (
 )
 
 func main() {
+	httpx.RunHealthcheck()
 	observability, err := telemetry.Start("event-service")
 	if err != nil {
 		slog.Error("telemetry configuration invalid", "error", err)
@@ -76,6 +77,10 @@ func main() {
 	router := gin.New()
 	router.Use(observability.Middleware(), httpx.RequestLogger(logger), httpx.Recovery(logger))
 	httpx.Healthz(router)
+	httpx.Readyz(router, map[string]func(context.Context) error{
+		"postgres": st.Ping,
+		"minio":    blobs.Ping,
+	})
 	http.RegisterRoutes(router, &http.Handlers{
 		Store:         st,
 		CoverMetadata: st,
@@ -86,7 +91,7 @@ func main() {
 	})
 
 	logger.Info("event-service listening", "port", cfg.Port, "env", cfg.Env)
-	if err := observability.Serve(router, ":" + strconv.Itoa(cfg.Port)); err != nil {
+	if err := observability.Serve(router, ":"+strconv.Itoa(cfg.Port)); err != nil {
 		logger.Error("server failed", "error", err)
 		os.Exit(1)
 	}
