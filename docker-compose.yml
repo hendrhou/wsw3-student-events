@@ -124,6 +124,12 @@ services:
     build:
       context: ./services
       dockerfile: user-service/Dockerfile
+    healthcheck:
+      test: ["CMD", "/user-service", "-health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     environment:
       <<: *telemetry
       DATABASE_URL: postgres://campus_pulse:campus_pulse@postgres:5432/users
@@ -147,6 +153,12 @@ services:
     build:
       context: ./services
       dockerfile: event-service/Dockerfile
+    healthcheck:
+      test: ["CMD", "/event-service", "-health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     environment:
       <<: *telemetry
       DATABASE_URL: postgres://campus_pulse:campus_pulse@postgres:5432/events
@@ -169,6 +181,12 @@ services:
     build:
       context: ./services
       dockerfile: registration-service/Dockerfile
+    healthcheck:
+      test: ["CMD", "/registration-service", "-health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     environment:
       <<: *telemetry
       DATABASE_URL: postgres://campus_pulse:campus_pulse@postgres:5432/registrations
@@ -185,6 +203,12 @@ services:
     build:
       context: ./services
       dockerfile: semantic-service/Dockerfile
+    healthcheck:
+      test: ["CMD", "/semantic-service", "-health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 90s
     environment:
       <<: *telemetry
       SPARQL_ENDPOINT: http://fuseki:3030/campus-pulse/sparql
@@ -195,13 +219,20 @@ services:
       JWT_SECRET: ${JWT_SECRET:-dev-only-insecure-change-me}
       EVENT_SERVICE_URL: http://event-service:8080
     depends_on:
-      - fuseki
+      fuseki:
+        condition: service_healthy
 
   ticket-service:
     logging: *logging
     build:
       context: ./services
       dockerfile: ticket-service/Dockerfile
+    healthcheck:
+      test: ["CMD", "/ticket-service", "-health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     environment:
       <<: *telemetry
       DATABASE_URL: postgres://campus_pulse:campus_pulse@postgres:5432/tickets
@@ -257,6 +288,14 @@ services:
     image: stain/jena-fuseki:5.1.0
     environment:
       ADMIN_PASSWORD: campus_pulse
+    volumes:
+      - fuseki-data:/fuseki
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:3030/$$/ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
 
   # ---------- Observability UI ----------
   # Exposed ONLY through Kong: http://grafana.localhost (host route).
@@ -332,6 +371,7 @@ services:
 volumes:
   postgres-data:
   minio-data:
+  fuseki-data:
   grafana-data:
   alloy-data:
   prometheus-data:
