@@ -1,6 +1,5 @@
 /* student-mfe screen styles — layout only; colors from tokens. */
-* { box-sizing: border-box; }
-body { margin: 0; }
+
 
 .s1-rec-row {
   display: grid;
@@ -32,27 +31,12 @@ body { margin: 0; }
   .s2-sticky-cta .cp-btn { width: 100%; height: 48px; }
 }
 
-.cp-success-panel {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--cp-space-3);
-  text-align: center;
-  background: var(--cp-success-subtle);
-  border-radius: var(--cp-radius-md);
-  padding: var(--cp-space-6);
-}
-.cp-success-panel h2 { font: var(--cp-text-h2); margin: 0; color: var(--cp-text-primary); }
 
-.cp-error-panel {
-  background: var(--cp-error-subtle);
-  color: var(--cp-error);
-  border-radius: var(--cp-radius-md);
-  padding: var(--cp-space-4);
-  font: var(--cp-text-small);
-  display: flex;
-  flex-direction: column;
-  gap: var(--cp-space-2);
+.o1-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--cp-space-6);
 }
-
-.s4-modal-qr { display: flex; flex-direction: column; align-items: center; gap: var(--cp-space-3); }
+@media (max-width: 1023px) {
+  .o1-stats { grid-template-columns: repeat(2, 1fr); }
+}

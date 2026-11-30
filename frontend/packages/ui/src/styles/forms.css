@@ -99,3 +99,31 @@
   background: var(--cp-brand-primary-subtle);
 }
 .cp-combobox__option-uri { display: block; font: var(--cp-text-caption); color: var(--cp-text-secondary); }
+
+.cp-form-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--cp-space-4);
+}
+
+@media (max-width: 767px) {
+  .cp-form-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.cp-form-row--2 {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+@media (max-width: 767px) {
+  .cp-form-row--2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.cp-danger-zone {
+  margin-top: var(--cp-space-4);
+  padding-top: var(--cp-space-4);
+  border-top: var(--cp-border-default);
+}

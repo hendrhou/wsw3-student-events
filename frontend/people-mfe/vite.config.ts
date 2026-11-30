@@ -33,7 +33,7 @@ export default defineConfig(({ mode }) => {
     build: {
       target: "chrome89",
       modulePreload: false,
-      cssCodeSplit: false,
+      cssCodeSplit: true,
     },
   };
 });
