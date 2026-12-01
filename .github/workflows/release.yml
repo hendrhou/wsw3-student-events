@@ -13,6 +13,7 @@ on:
 
 permissions:
   contents: write # tag + GitHub Release
+  id-token: write # AWS OIDC authentication
 
 jobs:
   test:
@@ -91,8 +92,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.version.outputs.tag }}
         run: |
-          PREV=$(git tag --sort=-v:refname | grep -v "^$TAG$" | head -1 || true)
-          RANGE="${PREV:-v0.0.0}..HEAD"
+          PREV=$(git tag --sort=-v:refname | grep -Fxv "$TAG" | head -1 || true)
+
+          if [ -n "$PREV" ]; then
+            RANGE="${PREV}..HEAD"
+          else
+            RANGE="HEAD"
+          fi
+
           NOTES=$(git log "$RANGE" --pretty=format:"- %s (%h)" --reverse)
           git tag "$TAG"
           git push origin "$TAG"
@@ -140,7 +147,7 @@ jobs:
           for svc in user event registration semantic ticket; do
             if [ -f "services/$svc-service/Dockerfile" ]; then
               docker build -t "$REGISTRY/campus-pulse-$svc-service:$TAG" -t "$REGISTRY/campus-pulse-$svc-service:$SHA" \
-                "services/$svc-service/"
+                -f "services/$svc-service/Dockerfile" services/
               docker push --all-tags "$REGISTRY/campus-pulse-$svc-service"
             fi
           done
