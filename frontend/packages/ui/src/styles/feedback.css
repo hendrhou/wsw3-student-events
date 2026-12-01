@@ -1,0 +1,27 @@
+.cp-success-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--cp-space-3);
+  text-align: center;
+  background: var(--cp-success-subtle);
+  border-radius: var(--cp-radius-md);
+  padding: var(--cp-space-6);
+}
+
+.cp-success-panel h2 {
+  font: var(--cp-text-h2);
+  margin: 0;
+  color: var(--cp-text-primary);
+}
+
+.cp-error-panel {
+  background: var(--cp-error-subtle);
+  color: var(--cp-error);
+  border-radius: var(--cp-radius-md);
+  padding: var(--cp-space-4);
+  font: var(--cp-text-small);
+  display: flex;
+  flex-direction: column;
+  gap: var(--cp-space-2);
+}
