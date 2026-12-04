@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/golang-jwt/jwt/v5"
 	"github.com/hendrhou/wsw3-student-events/services/shared/httpx"
 )
 
@@ -92,5 +93,63 @@ func TestMiddlewareChain(t *testing.T) {
 	r.ServeHTTP(w, req)
 	if w.Code != 200 || w.Body.String() != `{"sub":"u2"}` {
 		t.Errorf("organiser: got %d %q", w.Code, w.Body.String())
+	}
+}
+
+func TestRejectsInvalidJWTClaims(t *testing.T) {
+	issuer, err := NewIssuer(testSecret, time.Hour)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	tests := []struct {
+		name   string
+		method jwt.SigningMethod
+		claims jwt.RegisteredClaims
+	}{
+		{
+			name:   "Wrong algorithm",
+			method: jwt.SigningMethodHS384,
+			claims: jwt.RegisteredClaims{
+				Issuer:    "campus-pulse",
+				ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Hour)),
+			},
+		},
+		{
+			name:   "Missing expiration",
+			method: jwt.SigningMethodHS256,
+			claims: jwt.RegisteredClaims{
+				Issuer: "campus-pulse",
+			},
+		},
+		{
+			name:   "Wrong issuer",
+			method: jwt.SigningMethodHS256,
+			claims: jwt.RegisteredClaims{
+				Issuer:    "another-service",
+				ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Hour)),
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			claims := Claims{
+				UserID:           "u1",
+				Role:             "user",
+				RegisteredClaims: tt.claims,
+			}
+
+			token, err := jwt.NewWithClaims(tt.method, claims).
+				SignedString([]byte(testSecret))
+
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if _, err := issuer.Verify(token); err == nil {
+				t.Error("invalid token must be rejected")
+			}
+		})
 	}
 }

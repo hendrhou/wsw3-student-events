@@ -81,6 +81,10 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
   }
 
   if (!response.ok) {
+    if (response.status === 401 && token && getAuthToken() === token) {
+      setAuthToken(null);
+      window.dispatchEvent(new Event("cp:session-expired"));
+    }
     let message = `Request failed (${response.status})`;
     try {
       const body: unknown = await response.json();

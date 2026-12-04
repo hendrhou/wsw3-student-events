@@ -2,11 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // jsdom-free tests: stub fetch and window/localStorage minimally
 const fetchMock = vi.fn();
+const dispatchEventMock = vi.fn();
 vi.stubGlobal("fetch", fetchMock);
 
 const localStore = new Map<string, string>();
 vi.stubGlobal("window", {
   location: { origin: "http://localhost:5000" },
+  dispatchEvent: dispatchEventMock,
   localStorage: {
     getItem: (k: string) => localStore.get(k) ?? null,
     setItem: (k: string, v: string) => void localStore.set(k, v),
@@ -20,6 +22,7 @@ const { resetConfigForTests } = await import("./config");
 describe("apiFetch", () => {
   beforeEach(() => {
     fetchMock.mockReset();
+    dispatchEventMock.mockReset();
     localStore.clear();
     resetConfigForTests();
   });
@@ -83,5 +86,67 @@ describe("apiFetch", () => {
   it("is an ApiError instance", async () => {
     fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ message: "x" }), { status: 500 }));
     await expect(apiFetch("/events")).rejects.toBeInstanceOf(ApiError);
+  });
+
+    it("clears the session on an authenticated 401", async () => {
+    setAuthToken("expired-token");
+
+    fetchMock.mockResolvedValueOnce(
+      new Response("Unauthorized", { status: 401 }),
+    );
+
+    await expect(apiFetch("/tickets")).rejects.toMatchObject({
+      status: 401,
+    });
+
+    expect(getAuthToken()).toBeNull();
+    expect(dispatchEventMock).toHaveBeenCalledTimes(1);
+    expect(dispatchEventMock.mock.calls[0][0].type).toBe(
+      "cp:session-expired",
+    );
+  });
+
+  it("preserves the session on a 403", async () => {
+    setAuthToken("valid-token");
+
+    fetchMock.mockResolvedValueOnce(
+      new Response("Forbidden", { status: 403 }),
+    );
+
+    await expect(apiFetch("/organiser/events")).rejects.toMatchObject({
+      status: 403,
+    });
+
+    expect(getAuthToken()).toBe("valid-token");
+    expect(dispatchEventMock).not.toHaveBeenCalled();
+  });
+
+  it("does not emit a session event for an unauthenticated 401", async () => {
+    fetchMock.mockResolvedValueOnce(
+      new Response("Unauthorized", { status: 401 }),
+    );
+
+    await expect(apiFetch("/tickets")).rejects.toMatchObject({
+      status: 401,
+    });
+
+    expect(getAuthToken()).toBeNull();
+    expect(dispatchEventMock).not.toHaveBeenCalled();
+  });
+
+  it("preserves a new session when an old request returns 401", async () => {
+    setAuthToken("old-token");
+
+    fetchMock.mockImplementationOnce(async () => {
+      setAuthToken("new-token");
+      return new Response("Unauthorized", { status: 401 });
+    });
+
+    await expect(apiFetch("/tickets")).rejects.toMatchObject({
+      status: 401,
+    });
+
+    expect(getAuthToken()).toBe("new-token");
+    expect(dispatchEventMock).not.toHaveBeenCalled();
   });
 });
