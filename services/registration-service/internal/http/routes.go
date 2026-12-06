@@ -18,6 +18,7 @@ import (
 	"github.com/hendrhou/wsw3-student-events/services/registration-service/internal/store"
 	"github.com/hendrhou/wsw3-student-events/services/shared/authx"
 	"github.com/hendrhou/wsw3-student-events/services/shared/httpx"
+	"github.com/hendrhou/wsw3-student-events/services/shared/messaging"
 )
 
 // Store is the persistence contract the handlers need (faked in unit tests).
@@ -73,11 +74,12 @@ type VerifyResult struct {
 }
 
 type Handlers struct {
-	Store   Store
-	Events  EventClient
-	Tickets TicketClient
-	Issuer  *authx.Issuer
-	Logger  *slog.Logger
+	Publisher *messaging.Publisher
+	Store     Store
+	Events    EventClient
+	Tickets   TicketClient
+	Issuer    *authx.Issuer
+	Logger    *slog.Logger
 }
 
 func RegisterRoutes(r *gin.Engine, h *Handlers) {
@@ -141,7 +143,31 @@ func (h *Handlers) register(c *gin.Context) {
 	go func() {
 		ctx, cancel := context.WithTimeout(parent, 5*time.Second)
 		defer cancel()
-		if err := h.Tickets.Issue(ctx, IssueRequest{
+		if h.Publisher != nil {
+			publishCtx, publishCancel := context.WithTimeout(parent, 2*time.Second)
+			defer publishCancel()
+			err := h.Publisher.PublishRegistrationCreated(publishCtx, messaging.RegistrationCreated{
+				BookingRef:     reg.BookingRef,
+				EventID:        eventID,
+				EventTitle:     event.Title,
+				EventDate:      event.Date,
+				DateVenueLabel: fmt.Sprintf("%s · %s", event.Date, event.Venue),
+				UserID:         claims.UserID,
+				UserName:       claims.Name,
+				StudentNumber:  claims.StudentNumber,
+			})
+			if err == nil {
+				h.Logger.InfoContext(ctx, "registration event published",
+					"bookingRef", reg.BookingRef)
+				return
+			}
+			h.Logger.WarnContext(ctx, "NATS publish failed, using HTTP fallback",
+				"error", err)
+		}
+
+		fallbackCtx, fallbackCancel := context.WithTimeout(parent, 5*time.Second)
+		defer fallbackCancel()
+		if err := h.Tickets.Issue(fallbackCtx, IssueRequest{
 			BookingRef: reg.BookingRef, EventID: eventID, EventTitle: event.Title,
 			DateVenueLabel: fmt.Sprintf("%s · %s", event.Date, event.Venue),
 			UserID:         claims.UserID, UserName: claims.Name, StudentNumber: claims.StudentNumber,

@@ -14,10 +14,12 @@ import (
 	"github.com/hendrhou/wsw3-student-events/services/shared/authx"
 	"github.com/hendrhou/wsw3-student-events/services/shared/configuration"
 	"github.com/hendrhou/wsw3-student-events/services/shared/httpx"
+	"github.com/hendrhou/wsw3-student-events/services/shared/messaging"
 	"github.com/hendrhou/wsw3-student-events/services/shared/telemetry"
 	"github.com/hendrhou/wsw3-student-events/services/ticket-service/internal/http"
 	"github.com/hendrhou/wsw3-student-events/services/ticket-service/internal/store"
 	"github.com/hendrhou/wsw3-student-events/services/ticket-service/internal/vc"
+	"github.com/nats-io/nats.go"
 )
 
 func main() {
@@ -84,6 +86,33 @@ func main() {
 		"postgres": st.Ping,
 	})
 	http.RegisterRoutes(router, handlers)
+
+	if natsURL := os.Getenv("NATS_URL"); natsURL != "" {
+		nc, err := nats.Connect(natsURL,
+			nats.Name("ticket-service"),
+			nats.Timeout(3*time.Second),
+			nats.MaxReconnects(-1),
+		)
+		if err != nil {
+			logger.Error("NATS connection failed", "error", err)
+			os.Exit(1)
+		}
+		defer nc.Close()
+		defer func() { _ = nc.Drain() }()
+
+		_, err = messaging.SubscribeRegistrationCreated(
+			nc, logger, handlers.HandleRegistrationCreated,
+		)
+		if err != nil {
+			logger.Error("NATS subscription failed", "error", err)
+			os.Exit(1)
+		}
+
+		logger.Info("NATS subscriber ready",
+			"subject", messaging.RegistrationCreatedSubject,
+			"queue", messaging.TicketWorkersQueue,
+		)
+	}
 
 	logger.Info("ticket-service listening", "port", cfg.Port, "env", cfg.Env, "issuer", issuer.DID)
 	if err := observability.Serve(router, ":"+strconv.Itoa(cfg.Port)); err != nil {

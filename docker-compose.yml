@@ -176,6 +176,17 @@ services:
       minio:
         condition: service_healthy
 
+  # ---------- Asynchronous messaging ----------
+  nats:
+    image: nats:2.11-alpine
+    command: ["-m", "8222"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8222/healthz >/dev/null 2>&1 || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   registration-service:
     logging: *logging
     build:
@@ -188,6 +199,7 @@ services:
       retries: 3
       start_period: 30s
     environment:
+      NATS_URL: nats://nats:4222
       <<: *telemetry
       DATABASE_URL: postgres://campus_pulse:campus_pulse@postgres:5432/registrations
       PORT: "8080"
@@ -195,6 +207,8 @@ services:
       EVENT_SERVICE_URL: http://event-service:8080
       TICKET_SERVICE_URL: http://ticket-service:8080
     depends_on:
+      nats:
+        condition: service_healthy
       postgres:
         condition: service_healthy
 
@@ -234,6 +248,7 @@ services:
       retries: 3
       start_period: 30s
     environment:
+      NATS_URL: nats://nats:4222
       <<: *telemetry
       DATABASE_URL: postgres://campus_pulse:campus_pulse@postgres:5432/tickets
       PORT: "8080"
@@ -241,6 +256,8 @@ services:
       REGISTRATION_SERVICE_URL: http://registration-service:8080
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost}
     depends_on:
+      nats:
+        condition: service_healthy
       postgres:
         condition: service_healthy
 
