@@ -126,7 +126,7 @@ func (s *Store) Create(ctx context.Context, t *Ticket) error {
 // AttachCredential stores the signed VC-JWT + JSON-LD payload.
 func (s *Store) AttachCredential(ctx context.Context, bookingRef string, credential []byte, vcJWT string) error {
 	_, err := s.pool.Exec(ctx,
-		`UPDATE tickets SET credential=$2, vc_jwt=$3 WHERE booking_ref=$1`, bookingRef, credential, vcJWT)
+		`UPDATE tickets SET credential=$2, vc_jwt=$3 WHERE booking_ref=$1 AND vc_jwt IS NULL`, bookingRef, credential, vcJWT)
 	return err
 }
 

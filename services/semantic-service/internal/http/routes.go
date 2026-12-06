@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/hendrhou/wsw3-student-events/services/semantic-service/internal/sparql"
@@ -199,15 +200,24 @@ func pascal(value string) string {
 
 // ---------- HTTP peer client for event-service ----------
 
-type httpEventClient struct{ baseURL string }
+type httpEventClient struct {
+	baseURL string
+	client  *http.Client
+}
 
 func NewEventClient(baseURL string) EventClient {
-	return &httpEventClient{baseURL: strings.TrimRight(baseURL, "/")}
+	return &httpEventClient{
+		baseURL: strings.TrimRight(baseURL, "/"),
+		client:  &http.Client{Timeout: 3 * time.Second},
+	}
 }
 
 func (c *httpEventClient) GetEvent(ctx context.Context, id string) (map[string]any, error) {
-	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL+"/api/events/"+id, nil)
-	resp, err := http.DefaultClient.Do(req)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL+"/api/events/"+id, nil)
+	if err != nil {
+		return nil, fmt.Errorf("create event request: %w", err)
+	}
+	resp, err := httpx.DoWithRetry(c.client, req)
 	if err != nil {
 		return nil, err
 	}

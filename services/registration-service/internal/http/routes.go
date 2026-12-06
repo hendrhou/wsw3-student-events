@@ -288,15 +288,22 @@ var errEventNotFound = errors.New("event not found")
 
 type httpEventClient struct {
 	baseURL string
+	client  *http.Client
 }
 
 func NewEventClient(baseURL string) EventClient {
-	return &httpEventClient{baseURL: strings.TrimRight(baseURL, "/")}
+	return &httpEventClient{
+		baseURL: strings.TrimRight(baseURL, "/"),
+		client:  &http.Client{Timeout: 3 * time.Second},
+	}
 }
 
 func (c *httpEventClient) GetEvent(ctx context.Context, id string) (*EventView, error) {
-	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL+"/api/events/"+id, nil)
-	resp, err := http.DefaultClient.Do(req)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL+"/api/events/"+id, nil)
+	if err != nil {
+		return nil, fmt.Errorf("create event request: %w", err)
+	}
+	resp, err := httpx.DoWithRetry(c.client, req)
 	if err != nil {
 		return nil, err
 	}
@@ -313,10 +320,13 @@ func (c *httpEventClient) GetEvent(ctx context.Context, id string) (*EventView, 
 
 func (c *httpEventClient) AdjustCounters(ctx context.Context, id string, usedDelta, checkedInDelta int) error {
 	payload, _ := json.Marshal(gin.H{"usedDelta": usedDelta, "checkedInDelta": checkedInDelta})
-	req, _ := http.NewRequestWithContext(ctx, http.MethodPost,
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost,
 		c.baseURL+"/internal/events/"+id+"/counters", bytes.NewReader(payload))
+	if err != nil {
+		return fmt.Errorf("create counters request: %w", err)
+	}
 	req.Header.Set("Content-Type", "application/json")
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := c.client.Do(req)
 	if err != nil {
 		return err
 	}
@@ -329,17 +339,23 @@ func (c *httpEventClient) AdjustCounters(ctx context.Context, id string, usedDel
 
 type httpTicketClient struct {
 	baseURL string
+	client  *http.Client
 }
 
 func NewTicketClient(baseURL string) TicketClient {
-	return &httpTicketClient{baseURL: strings.TrimRight(baseURL, "/")}
+	return &httpTicketClient{
+		baseURL: strings.TrimRight(baseURL, "/"),
+		client:  &http.Client{Timeout: 5 * time.Second},
+	}
 }
-
 func (c *httpTicketClient) post(ctx context.Context, path string, in, out any) error {
 	payload, _ := json.Marshal(in)
-	req, _ := http.NewRequestWithContext(ctx, http.MethodPost, c.baseURL+path, bytes.NewReader(payload))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.baseURL+path, bytes.NewReader(payload))
+	if err != nil {
+		return fmt.Errorf("create ticket request: %w", err)
+	}
 	req.Header.Set("Content-Type", "application/json")
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := c.client.Do(req)
 	if err != nil {
 		return err
 	}
