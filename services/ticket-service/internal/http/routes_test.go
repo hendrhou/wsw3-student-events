@@ -229,3 +229,74 @@ func TestMarkVerifiedIsIdempotent(t *testing.T) {
 		t.Error("status must be Verified")
 	}
 }
+
+func TestIssueOneIsIdempotent(t *testing.T) {
+	st := &fakeStore{}
+	h := testHandlers(st)
+	ctx := context.Background()
+
+	body := issueBody{
+		BookingRef:     "CP-IDEMPOTENT",
+		EventID:        "evt-original",
+		EventTitle:     "Original Event",
+		DateVenueLabel: "Main Hall",
+		EventDate:      futureEventDate(),
+		UserID:         "usr_vitor",
+		UserName:       "Vitor",
+		StudentNumber:  "20220123",
+	}
+
+	if err := h.IssueOne(ctx, body); err != nil {
+		t.Fatal(err)
+	}
+
+	original, err := st.GetByBookingRef(ctx, body.BookingRef)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if original.VcJWT == nil {
+		t.Fatal("missing initial JWT")
+	}
+
+	originalJWT := *original.VcJWT
+	originalCredential := bytes.Clone(original.Credential)
+
+	if err := st.MarkVerified(ctx, body.BookingRef); err != nil {
+		t.Fatal(err)
+	}
+
+	// Repeat issuance with different input data.
+	body.EventTitle = "Modified Event"
+	body.StudentNumber = "99999999"
+
+	if err := h.IssueOne(ctx, body); err != nil {
+		t.Fatal(err)
+	}
+
+	current, err := st.GetByBookingRef(ctx, body.BookingRef)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(st.tickets) != 1 {
+		t.Fatal("duplicate ticket created")
+	}
+
+	if current.VcJWT == nil || *current.VcJWT != originalJWT {
+		t.Fatal("original JWT was replaced")
+	}
+
+	if !bytes.Equal(current.Credential, originalCredential) {
+		t.Fatal("original credential was replaced")
+	}
+
+	if current.Status != "Verified" {
+		t.Fatal("ticket status was changed")
+	}
+
+	if current.EventTitle != "Original Event" ||
+		current.StudentNumber != "20220123" {
+		t.Fatal("original ticket data was changed")
+	}
+}

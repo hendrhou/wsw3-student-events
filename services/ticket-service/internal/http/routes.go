@@ -27,10 +27,10 @@ type Store interface {
 }
 
 type Handlers struct {
-	Store       Store
-	Issuer      *vc.Issuer
-	SessionKeys *authx.Issuer
-	Logger      *slog.Logger
+	Store         Store
+	Issuer        *vc.Issuer
+	SessionKeys   *authx.Issuer
+	Logger        *slog.Logger
 	PublicBaseURL string
 }
 
@@ -177,7 +177,7 @@ func (h *Handlers) verifyAndAnswer(c *gin.Context, token string, public bool) {
 	}
 	c.JSON(200, gin.H{
 		"valid": true, "bookingRef": bookingRef, "status": t.Status,
-		"credential": json.RawMessage(t.Credential),
+		"credential":    json.RawMessage(t.Credential),
 		"studentNumber": t.StudentNumber, "eventTitle": t.EventTitle,
 	})
 }
@@ -230,12 +230,33 @@ func (h *Handlers) IssueOne(ctx context.Context, body issueBody) error {
 	if err := h.Store.Create(ctx, t); err != nil {
 		return err
 	}
-	token, credJSON, err := h.Issuer.Issue(body.BookingRef, body.StudentNumber, body.EventID, body.EventTitle, time.Now())
+	persisted, err := h.Store.GetByBookingRef(ctx, body.BookingRef)
 	if err != nil {
 		return err
 	}
-	credBytes, _ := json.Marshal(credJSON)
-	return h.Store.AttachCredential(ctx, body.BookingRef, credBytes, token)
+
+	// An already signed ticket must not be issued again.
+	if persisted.VcJWT != nil {
+		return nil
+	}
+
+	token, credJSON, err := h.Issuer.Issue(
+		persisted.BookingRef,
+		persisted.StudentNumber,
+		persisted.EventID,
+		persisted.EventTitle,
+		time.Now(),
+	)
+	if err != nil {
+		return err
+	}
+
+	credBytes, err := json.Marshal(credJSON)
+	if err != nil {
+		return err
+	}
+
+	return h.Store.AttachCredential(ctx, persisted.BookingRef, credBytes, token)
 }
 
 // SignUnsigned backfills seeded tickets on boot (proves issuance on fresh envs).

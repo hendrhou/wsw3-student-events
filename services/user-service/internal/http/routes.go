@@ -315,7 +315,13 @@ func (h *Handlers) pushInterests(parent context.Context, userID string, uris []s
 		h.Logger.WarnContext(ctx, "semantic ingestion failed", "error", err)
 		return
 	}
-	_ = resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
+
+	if resp.StatusCode != http.StatusNoContent {
+		h.Logger.WarnContext(ctx, "semantic ingestion rejected",
+			"status", resp.StatusCode)
+		return
+	}
 }
 
 func quoteJoin(xs []string) string {

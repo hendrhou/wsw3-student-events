@@ -114,12 +114,12 @@ func scanRegistration(row pgx.Row) (*Registration, error) {
 // Register inserts a registration; ErrDuplicate when an active one exists.
 // The booking reference is monotonic (CP-<year>-<seq>) for readability.
 func (s *Store) Register(ctx context.Context, eventID, userID, userName, studentNumber, status string) (*Registration, error) {
-	var count int
-	if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM registrations`).Scan(&count); err != nil {
+	var seq int64
+	if err := s.pool.QueryRow(ctx, `SELECT nextval('registration_booking_seq')`).Scan(&seq); err != nil {
 		return nil, err
 	}
-	bookingRef := fmt.Sprintf("CP-%d-%05d", time.Now().Year(), 10000+count)
-	id := fmt.Sprintf("reg_%d", time.Now().UnixNano())
+	bookingRef := fmt.Sprintf("CP-%d-%05d", time.Now().Year(), seq)
+	id := fmt.Sprintf("reg_seq_%d", seq)
 	_, err := s.pool.Exec(ctx, `
 		INSERT INTO registrations (id, booking_ref, event_id, user_id, user_name, student_number, status)
 		VALUES ($1, $2, $3, $4, $5, $6, $7)`, id, bookingRef, eventID, userID, userName, studentNumber, status)
@@ -135,7 +135,7 @@ func (s *Store) Register(ctx context.Context, eventID, userID, userName, student
 // isUniqueViolation detects PostgreSQL SQLSTATE 23505 (unique_violation).
 func isUniqueViolation(err error) bool {
 	var pgErr *pgconn.PgError
-	return errors.As(err, &pgErr) && pgErr.Code == "23505"
+	return errors.As(err, &pgErr) && pgErr.Code == "23505" && pgErr.ConstraintName == "idx_registrations_active"
 }
 
 func (s *Store) GetByBookingRef(ctx context.Context, ref string) (*Registration, error) {

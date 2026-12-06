@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"strings"
 	"testing"
@@ -33,6 +34,11 @@ func testStore(t *testing.T) *Store {
 		`CREATE TEMP TABLE registrations (LIKE public.registrations INCLUDING ALL)`); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := pool.Exec(context.Background(),
+		`ALTER INDEX pg_temp.registrations_event_id_user_id_idx RENAME TO idx_registrations_active`); err != nil {
+		t.Fatal(err)
+	}
+
 	return &Store{pool: pool}
 }
 
@@ -179,5 +185,108 @@ func TestListByUserExcludesCancelled(t *testing.T) {
 	}
 	if time.Since(rows[0].RegisteredAt) > time.Minute {
 		t.Fatalf("registered_at looks wrong: %v", rows[0].RegisteredAt)
+	}
+}
+
+func TestConcurrentRegistrationsHaveUniqueReferences(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("TEST_DATABASE_URL is required")
+	}
+
+	cfg, err := pgxpool.ParseConfig(dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	cfg.MaxConns = 10
+
+	admin, err := pgxpool.New(context.Background(), dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer admin.Close()
+
+	schema := fmt.Sprintf("test_concurrent_%d", time.Now().UnixNano())
+
+	if _, err := admin.Exec(context.Background(), "CREATE SCHEMA "+schema); err != nil {
+		t.Fatal(err)
+	}
+
+	defer func() {
+		if _, err := admin.Exec(context.Background(), "DROP SCHEMA "+schema+" CASCADE"); err != nil {
+			t.Error(err)
+		}
+	}()
+
+	cfg.ConnConfig.RuntimeParams["search_path"] = schema + ",public"
+
+	pool, err := pgxpool.NewWithConfig(context.Background(), cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+
+	if _, err := pool.Exec(context.Background(),
+		`CREATE TABLE registrations (LIKE public.registrations INCLUDING ALL)`); err != nil {
+		t.Fatal(err)
+	}
+
+	st := &Store{pool: pool}
+	ctx := context.Background()
+
+	const total = 20
+
+	type result struct {
+		ref string
+		err error
+	}
+
+	results := make(chan result, total)
+	start := make(chan struct{})
+
+	for i := 0; i < total; i++ {
+		go func(i int) {
+			<-start
+
+			reg, err := st.Register(
+				ctx,
+				"evt-concurrent",
+				fmt.Sprintf("usr-%d", i),
+				"Test Student",
+				fmt.Sprintf("2026%04d", i),
+				"Confirmed",
+			)
+
+			if err != nil {
+				results <- result{err: err}
+				return
+			}
+
+			results <- result{ref: reg.BookingRef}
+		}(i)
+	}
+
+	close(start)
+
+	refs := make(map[string]bool)
+
+	for i := 0; i < total; i++ {
+		r := <-results
+
+		if r.err != nil {
+			t.Errorf("registration failed: %v", r.err)
+			continue
+		}
+
+		if refs[r.ref] {
+			t.Errorf("duplicate reference: %s", r.ref)
+		}
+
+		refs[r.ref] = true
+	}
+
+	if len(refs) != total {
+		t.Errorf("got %d unique references, want %d", len(refs), total)
 	}
 }

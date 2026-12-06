@@ -85,10 +85,10 @@ jobs:
             docker exec -e PGPASSWORD=postgres pg psql -U postgres -h 127.0.0.1 -tAc 'SELECT 1' >/dev/null 2>&1 && break
             sleep 1
           done
-          docker exec -i pg psql -U postgres -qc 'CREATE DATABASE users_test' -c 'CREATE DATABASE events_test' -c 'CREATE DATABASE registrations_test'
+          docker exec -i pg psql -U postgres -qc 'CREATE DATABASE users_test' -c 'CREATE DATABASE events_test' -c 'CREATE DATABASE registrations_test' -c 'CREATE DATABASE tickets_test'
       - name: Apply service migrations
         run: |
-          for s in user event registration; do
+          for s in user event registration ticket; do
             for f in services/$s-service/internal/store/migrations/*.sql; do
               docker exec -i pg psql -U postgres -d ${s}s_test -qf - < "$f"
             done
@@ -99,6 +99,7 @@ jobs:
           TEST_DATABASE_URL='postgres://postgres:postgres@localhost:5432/users_test?sslmode=disable' go test ./user-service/internal/store -count=1
           TEST_DATABASE_URL='postgres://postgres:postgres@localhost:5432/events_test?sslmode=disable' go test ./event-service/internal/store -count=1
           TEST_DATABASE_URL='postgres://postgres:postgres@localhost:5432/registrations_test?sslmode=disable' go test ./registration-service/internal/store -count=1
+          TEST_DATABASE_URL='postgres://postgres:postgres@localhost:5432/tickets_test?sslmode=disable' go test ./ticket-service/internal/store -count=1
 
   docker-smoke:
     needs: changes
