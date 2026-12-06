@@ -15,7 +15,9 @@ import (
 	"github.com/hendrhou/wsw3-student-events/services/shared/authx"
 	"github.com/hendrhou/wsw3-student-events/services/shared/configuration"
 	"github.com/hendrhou/wsw3-student-events/services/shared/httpx"
+	"github.com/hendrhou/wsw3-student-events/services/shared/messaging"
 	"github.com/hendrhou/wsw3-student-events/services/shared/telemetry"
+	"github.com/nats-io/nats.go"
 )
 
 func main() {
@@ -66,12 +68,30 @@ func main() {
 	httpx.Readyz(router, map[string]func(context.Context) error{
 		"postgres": st.Ping,
 	})
+	var publisher *messaging.Publisher
+
+	if natsURL := os.Getenv("NATS_URL"); natsURL != "" {
+		nc, err := nats.Connect(natsURL,
+			nats.Name("registration-service"),
+			nats.Timeout(3*time.Second),
+			nats.MaxReconnects(-1),
+		)
+		if err != nil {
+			logger.Warn("NATS unavailable, using HTTP", "error", err)
+		} else {
+			defer nc.Close()
+			publisher = messaging.NewPublisher(nc)
+			logger.Info("NATS publisher ready")
+		}
+	}
+
 	http.RegisterRoutes(router, &http.Handlers{
-		Store:   st,
-		Events:  http.NewEventClient(os.Getenv("EVENT_SERVICE_URL")),
-		Tickets: http.NewTicketClient(os.Getenv("TICKET_SERVICE_URL")),
-		Issuer:  issuer,
-		Logger:  logger,
+		Publisher: publisher,
+		Store:     st,
+		Events:    http.NewEventClient(os.Getenv("EVENT_SERVICE_URL")),
+		Tickets:   http.NewTicketClient(os.Getenv("TICKET_SERVICE_URL")),
+		Issuer:    issuer,
+		Logger:    logger,
 	})
 
 	logger.Info("registration-service listening", "port", cfg.Port, "env", cfg.Env)
