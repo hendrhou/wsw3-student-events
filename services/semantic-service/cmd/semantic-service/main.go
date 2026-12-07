@@ -73,6 +73,12 @@ func main() {
 		logger.Info("ontology + seeds loaded into empty store")
 	}
 
+	if err := client.Update(ctx, sparql.Class06Migration); err != nil {
+		logger.Error("semantic migration failed", "error", err)
+		os.Exit(1)
+	}
+	logger.Info("semantic migration completed")
+
 	issuer, err := authx.NewIssuer(os.Getenv("JWT_SECRET"), 24*time.Hour)
 	if err != nil {
 		logger.Error("jwt issuer invalid", "error", err)

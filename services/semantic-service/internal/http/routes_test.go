@@ -180,3 +180,53 @@ func TestSearchInterestsStoreDown502(t *testing.T) {
 		t.Errorf("expected 502, got %d", w.Code)
 	}
 }
+
+func TestIngestWorkshopWritesSemanticTypes(t *testing.T) {
+	sp := &fakeSPARQL{}
+	r := setup(sp, &fakeEvents{})
+	w := httptest.NewRecorder()
+
+	req := httptest.NewRequest(http.MethodPost,
+		"/internal/ingest/event", strings.NewReader(
+			`{"id":"evt-workshop","title":"RDF Workshop","category":"Workshop","date":"2026-12-10","venue":"Lab 3","topics":["rdf","sparql"]}`))
+
+	req.Header.Set("Content-Type", "application/json")
+	r.ServeHTTP(w, req)
+
+	if w.Code != 204 {
+		t.Fatalf("expected 204, got %d", w.Code)
+	}
+
+	if len(sp.loaded) != 1 {
+		t.Fatal("expected one Turtle update")
+	}
+
+	for _, want := range []string{
+		"a cp:WorkshopEvent",
+		"cp:hasTopic cp:RDF",
+		"cp:hasTopic cp:SPARQL",
+		"cp:hasCategory <https://campus-pulse.ufp.pt/ontology#Workshop>",
+		"cp:hostedAt <https://campus-pulse.ufp.pt/venues/lab-3>",
+	} {
+		if !strings.Contains(sp.loaded[0], want) {
+			t.Errorf("Turtle missing %q", want)
+		}
+	}
+}
+
+func TestIngestEventStoreDown502(t *testing.T) {
+	sp := &fakeSPARQL{err: errors.New("connection refused")}
+	r := setup(sp, &fakeEvents{})
+	w := httptest.NewRecorder()
+
+	req := httptest.NewRequest(http.MethodPost,
+		"/internal/ingest/event", strings.NewReader(
+			`{"id":"evt-x","title":"Test Event","category":"Talk","date":"2026-12-10","venue":"Hall","topics":["rdf"]}`))
+
+	req.Header.Set("Content-Type", "application/json")
+	r.ServeHTTP(w, req)
+
+	if w.Code != 502 {
+		t.Errorf("expected 502, got %d", w.Code)
+	}
+}

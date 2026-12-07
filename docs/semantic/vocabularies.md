@@ -1,4 +1,4 @@
-﻿# Campus Pulse RDF Vocabularies
+# Campus Pulse RDF Vocabularies
 
 ## Reused namespaces
 
@@ -28,6 +28,7 @@
 | owl:ObjectProperty | Relationships between resources |
 | owl:DatatypeProperty | Relationships to literal values |
 | owl:versionInfo | Ontology version |
+| owl:sameAs | External resource identity |
 | xsd:string | Text values |
 | xsd:date | Event dates |
 | schema:Event | General event class |
@@ -50,6 +51,7 @@
 | cp:Registration | Event registration |
 | cp:Topic | Interest topic |
 | cp:EventCategory | Event classification concept |
+| cp:WorkshopEvent | Specialisation of campus events |
 
 ## Campus Pulse properties
 

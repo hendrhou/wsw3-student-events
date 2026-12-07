@@ -38,3 +38,12 @@ https://campus-pulse.ufp.pt/
 Venue identifiers are generated from normalized names.
 Name collisions and venue renaming require further handling.
 URI dereferencing is not currently verified.
+
+## Topic identifier compatibility
+
+RDF and SPARQL use canonical uppercase URI fragments.
+Legacy Rdf and Sparql references are repaired by Class06Migration.
+
+The migration runs at semantic-service startup.
+It also enriches existing events with category and venue relationships
+and classifies workshops without deleting existing event data.

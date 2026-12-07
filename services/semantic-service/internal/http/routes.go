@@ -152,6 +152,9 @@ func (h *Handlers) ingestEvent(c *gin.Context) {
 	for _, t := range body.Topics {
 		b.WriteString(fmt.Sprintf(" ; cp:hasTopic cp:%s", pascal(t)))
 	}
+	if strings.EqualFold(strings.TrimSpace(body.Category), "workshop") {
+		b.WriteString(" ; a cp:WorkshopEvent")
+	}
 	if body.Category != "" {
 		categoryURI := "https://campus-pulse.ufp.pt/ontology#" + pascal(body.Category)
 		b.WriteString(fmt.Sprintf(" ; cp:hasCategory <%s>", categoryURI))
@@ -204,6 +207,12 @@ func (h *Handlers) ingestInterests(c *gin.Context) {
 }
 
 func pascal(value string) string {
+	switch strings.ToLower(strings.TrimSpace(value)) {
+	case "rdf":
+		return "RDF"
+	case "sparql":
+		return "SPARQL"
+	}
 	parts := strings.FieldsFunc(value, func(r rune) bool { return r == '-' || r == ' ' })
 	for i, p := range parts {
 		if p != "" {

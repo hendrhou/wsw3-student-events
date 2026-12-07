@@ -94,7 +94,12 @@ func (c *Client) IsEmpty(ctx context.Context) (bool, error) {
 
 // LoadTurtle uploads Turtle content to the default graph.
 func (c *Client) LoadTurtle(ctx context.Context, turtle string) error {
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.UpdateURL, strings.NewReader(turtleUpdate(turtle)))
+	return c.Update(ctx, turtleUpdate(turtle))
+}
+
+// Update executes a SPARQL 1.1 update.
+func (c *Client) Update(ctx context.Context, update string) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.UpdateURL, strings.NewReader(update))
 	if err != nil {
 		return err
 	}
