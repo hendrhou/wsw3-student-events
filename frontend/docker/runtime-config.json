@@ -1,0 +1,9 @@
+{
+    "gatewayUrl":  "http://localhost/api",
+    "remotes":  {
+                    "eventsMfe":  "http://localhost:5001/remoteEntry.js",
+                    "participationMfe":  "http://localhost:5002/remoteEntry.js",
+                    "credentialsMfe":  "http://localhost:5003/remoteEntry.js",
+                    "peopleMfe":  "http://localhost:5004/remoteEntry.js"
+                }
+}

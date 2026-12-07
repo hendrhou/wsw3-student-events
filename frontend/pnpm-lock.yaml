@@ -512,6 +512,9 @@ importers:
       '@campus-pulse/ui':
         specifier: workspace:*
         version: link:../packages/ui
+      '@module-federation/runtime':
+        specifier: 2.9.2
+        version: 2.9.2
       '@tanstack/react-query':
         specifier: ^5.62.0
         version: 5.104.3(react@19.3.1)
