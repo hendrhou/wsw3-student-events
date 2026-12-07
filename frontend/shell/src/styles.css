@@ -60,3 +60,18 @@
 .cp-usermenu__sep { border-top: var(--cp-border-default); margin: var(--cp-space-1) 0; }
 
 .cp-login { max-width: 400px; margin: var(--cp-space-16) auto; display: flex; flex-direction: column; gap: var(--cp-space-4); }
+
+/* Connection diagnostics on the login page: long URLs must wrap inside the 400px column. */
+.cp-diagnostics { display: flex; flex-direction: column; gap: var(--cp-space-2); }
+.cp-diagnostics__detail { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; overflow-wrap: anywhere; }
+.cp-diagnostics__report {
+  margin: 0;
+  padding: var(--cp-space-3);
+  background: var(--cp-neutral-100);
+  border-radius: var(--cp-radius-md);
+  font: 12px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: all;
+}

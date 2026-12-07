@@ -13,6 +13,7 @@ function RemoteFallback() {
 
 interface BoundaryState {
   failed: boolean;
+  reason: string;
 }
 
 /**
@@ -20,10 +21,10 @@ interface BoundaryState {
  * whole shell — the boundary confines the failure to the screen area.
  */
 class RemoteBoundary extends Component<{ children: ReactNode }, BoundaryState> {
-  state: BoundaryState = { failed: false };
+  state: BoundaryState = { failed: false, reason: "" };
 
-  static getDerivedStateFromError(): BoundaryState {
-    return { failed: true };
+  static getDerivedStateFromError(error: unknown): BoundaryState {
+    return { failed: true, reason: error instanceof Error ? error.message : String(error) };
   }
 
   componentDidCatch(error: unknown) {
@@ -35,6 +36,7 @@ class RemoteBoundary extends Component<{ children: ReactNode }, BoundaryState> {
       return (
         <div className="cp-page" role="alert">
           <p>This module is unavailable right now.</p>
+          <p className="cp-muted cp-diagnostics__detail">{this.state.reason}</p>
           <Button variant="secondary" onClick={() => window.location.reload()}>Retry</Button>
         </div>
       );

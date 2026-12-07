@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { Button, Navbar, Skeleton, ToastRegion } from "@campus-pulse/ui";
+import { describeFailure, type FailureDetail } from "@campus-pulse/api";
 import { RequireRole, useAuth, googleLoginUrl, devLogin, type Role } from "./auth";
+import { ConnectionDiagnostics } from "./diagnostics";
 import { HostServicesProvider } from "./host";
 import { useNotifications } from "./notifications";
 import {
@@ -189,16 +191,18 @@ function LoginPage() {
 function DevAccess() {
   const completeSignIn = useAuth((s) => s.completeSignIn);
   const navigate = useNavigate();
-  const [error, setError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<FailureDetail | null>(null);
 
   async function enter(email: string) {
-    setError(null);
+    setFailure(null);
     try {
       const token = await devLogin(email);
       const user = await completeSignIn(token);
       navigate(user.role === "user" ? "/events" : "/organiser", { replace: true });
-    } catch {
-      setError("Developer access is unavailable (ALLOW_DEV_LOGIN off or backend down).");
+    } catch (error) {
+      const detail = describeFailure(error);
+      console.warn("[campus-pulse] developer access failed:", detail.summary, error);
+      setFailure(detail);
     }
   }
 
@@ -208,9 +212,16 @@ function DevAccess() {
         Developer access (local only)
       </summary>
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--cp-space-2)", marginTop: "var(--cp-space-3)" }}>
-        {error ? <p className="cp-error-panel" role="alert">{error}</p> : null}
+        {failure ? (
+          <div className="cp-error-panel" role="alert">
+            <span>Developer access is unavailable.</span>
+            <span className="cp-diagnostics__detail">{failure.summary}</span>
+            {failure.hint ? <span>{failure.hint}</span> : null}
+          </div>
+        ) : null}
         <Button variant="secondary" onClick={() => enter("vitor@ufp.edu.pt")}>Enter as Vítor (student)</Button>
         <Button variant="ghost" onClick={() => enter("olga@ufp.edu.pt")}>Enter as Olga (organiser)</Button>
+        <ConnectionDiagnostics lastFailure={failure?.summary ?? null} />
       </div>
     </details>
   );

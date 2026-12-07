@@ -4,6 +4,8 @@ import {
   getAuthToken,
   getConfig,
   apiFetch,
+  observeRequest,
+  RequestFailure,
 } from "@campus-pulse/api";
 import { instrumentedFetch } from "@campus-pulse/telemetry";
 import type { ReactNode } from "react";
@@ -110,11 +112,15 @@ export function googleLoginUrl(): string {
   return url.toString();
 }
 
-/** Dev-only login: requires ALLOW_DEV_LOGIN=true. */
+/**
+ * Dev-only login: requires ALLOW_DEV_LOGIN=true. Failures carry the observed
+ * request (URL, status, body) so the login page can show the real cause.
+ */
 export async function devLogin(email: string): Promise<string> {
   const { gatewayUrl } = getConfig();
 
-  const response = await instrumentedFetch(
+  const { outcome, response } = await observeRequest(
+    "Developer login",
     new URL(
       `${gatewayUrl}/auth/dev-login`,
       window.location.origin,
@@ -126,23 +132,34 @@ export async function devLogin(email: string): Promise<string> {
       },
       body: JSON.stringify({ email }),
     },
+    window.location.origin,
+    instrumentedFetch,
   );
 
-  if (!response.ok) {
-    throw new Error(`dev login failed (${response.status})`);
+  if (!response?.ok) {
+    throw new RequestFailure(outcome);
   }
 
-  const body = (await response.json()) as {
-    token?: string;
-  };
+  const text = await response.text();
+  const token = readToken(text);
 
-  if (!body.token) {
-    throw new Error(
-      "Dev login failed - is ALLOW_DEV_LOGIN enabled?",
-    );
+  if (!token) {
+    throw new RequestFailure({
+      ...outcome,
+      bodySnippet: text.replace(/\s+/g, " ").trim().slice(0, 300) || "(empty body, no token)",
+    });
   }
 
-  return body.token;
+  return token;
+}
+
+function readToken(text: string): string | null {
+  try {
+    const body = JSON.parse(text) as { token?: unknown };
+    return typeof body.token === "string" && body.token ? body.token : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Roles are cumulative: admin > organiser > user. */

@@ -19,6 +19,15 @@ import "./styles.css";
 async function bootstrap() {
   const config = await loadRuntimeConfig();
   window.__CP_RUNTIME_CONFIG__ = { gatewayUrl: config.gatewayUrl };
+  console.info("[campus-pulse] startup", {
+    page: window.location.origin,
+    gatewayUrl: config.gatewayUrl,
+    remotes: config.remotes,
+    version: import.meta.env.VITE_APP_VERSION,
+    mode: import.meta.env.MODE,
+    msw: import.meta.env.VITE_USE_MSW !== "false",
+    telemetry: import.meta.env.VITE_TELEMETRY_ENABLED === "true",
+  });
   initializeTelemetry({
     gatewayUrl: getConfig().gatewayUrl,
     enabled: import.meta.env.VITE_TELEMETRY_ENABLED === "true",
@@ -85,6 +94,7 @@ void bootstrap().catch((error) => {
   console.error("Application startup failed", error);
   const root = document.getElementById("root");
   if (root) {
-    root.textContent = "Unable to start Campus Pulse. Please check the runtime configuration.";
+    const reason = error instanceof Error ? error.message : String(error);
+    root.textContent = `Unable to start Campus Pulse. Please check the runtime configuration. (${reason})`;
   }
 });

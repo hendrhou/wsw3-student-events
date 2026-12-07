@@ -81,6 +81,11 @@ Google OIDC is wired and activates as soon as
 signs in with `GRAFANA_ADMIN_USER`/`GRAFANA_ADMIN_PASSWORD` from `.env`
 (dev defaults: admin/admin).
 
+If sign-in fails, the Developer access panel shows the exact request and
+response. **Run connection checks** there probes the runtime config, the
+gateway (reachability, CORS, preflight) and the four remotes, and produces a
+plain-text report you can copy to whoever is helping you debug.
+
 For local Google OIDC, use a **Web application** OAuth client and register
 `http://localhost/api/auth/google/callback` as an authorized redirect URI
 in Google Cloud Console (adjust the port if `KONG_PORT` changes). Set

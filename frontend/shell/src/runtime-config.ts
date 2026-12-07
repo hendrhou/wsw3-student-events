@@ -12,16 +12,31 @@ export interface RuntimeConfig {
   remotes: Record<(typeof remoteNames)[number], string>;
 }
 
+let loadedConfig: RuntimeConfig | null = null;
+
+/** The configuration the shell started with; null until bootstrap has loaded it. */
+export function currentRuntimeConfig(): RuntimeConfig | null {
+  return loadedConfig;
+}
+
+async function readConfig(response: Response): Promise<RuntimeConfig> {
+  try {
+    return await response.json() as RuntimeConfig;
+  } catch {
+    throw new Error("/config.json is not valid JSON — the web server may be answering with a fallback page");
+  }
+}
+
 export async function loadRuntimeConfig(): Promise<RuntimeConfig> {
   const response = await fetch("/config.json", {
     cache: "no-store",
   });
 
   if (!response.ok) {
-    throw new Error("Unable to load runtime configuration");
+    throw new Error(`Unable to load runtime configuration (HTTP ${response.status} from /config.json)`);
   }
 
-  const config = await response.json() as RuntimeConfig;
+  const config = await readConfig(response);
 
   if (typeof config.gatewayUrl !== "string" || !config.gatewayUrl.trim()) {
     throw new Error("Invalid gatewayUrl");
@@ -50,5 +65,6 @@ export async function loadRuntimeConfig(): Promise<RuntimeConfig> {
     { force: true },
   );
 
+  loadedConfig = config;
   return config;
 }

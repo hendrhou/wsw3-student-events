@@ -80,6 +80,7 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
     });
   } catch (error) {
     if (options.signal?.aborted) throw error;
+    console.warn(`[campus-pulse] no response from ${url} (page origin ${window.location.origin})`, error);
     throw new ApiError(0, "Network error — check your connection and retry");
   }
 
