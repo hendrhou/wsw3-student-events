@@ -70,7 +70,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: services/go.work
-      # go.work: ./... has no module at the workspace root — enumerate modules.
+      # go.work: ./... has no module at the workspace root - enumerate modules.
       - name: Vet
         run: cd services && go vet ./shared/... ./event-service/... ./user-service/... ./registration-service/... ./ticket-service/... ./semantic-service/...
       - name: Unit and handler tests
@@ -133,6 +133,8 @@ jobs:
             sleep 2
           done
           curl -sf http://localhost/api/events > /dev/null
+      - name: Live HTTP correlation tests
+        run: node --test observability/correlation.test.mjs
       - name: Live contract tests (Go services vs shared Zod schemas)
         run: cd frontend && CP_GATEWAY_URL=http://localhost/api pnpm --filter @campus-pulse/api test:contract
       - name: Tear down
