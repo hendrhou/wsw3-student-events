@@ -29,6 +29,9 @@ func (handler *traceHandler) Enabled(ctx context.Context, level slog.Level) bool
 
 func (handler *traceHandler) Handle(ctx context.Context, record slog.Record) error {
 	copy := record.Clone()
+	if id := correlationID(ctx); id != "" {
+		copy.AddAttrs(slog.String("correlation", id))
+	}
 	span := trace.SpanContextFromContext(ctx)
 	if span.IsValid() {
 		copy.AddAttrs(slog.String("trace_id", span.TraceID().String()), slog.String("span_id", span.SpanID().String()))

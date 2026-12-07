@@ -176,3 +176,29 @@ configuration validation, live Compose ingestion/correlation tests, and browser
 checks of federation-loaded telemetry. Existing date-sensitive ticket tests are
 tracked separately in the PR verification notes; no application behavior was
 changed to work around an expired fixture.
+## Class 07 - HTTP Correlation
+
+Kong generates an X-Correlation UUID when the incoming header is absent.
+
+The shared Go telemetry package:
+- Preserves valid incoming correlation identifiers.
+- Generates an identifier when it is missing or invalid.
+- Propagates X-Correlation through outgoing HTTP requests.
+- Returns the identifier in HTTP responses.
+- Adds the correlation field to structured JSON logs.
+
+Correlation identifiers are not used as metric labels.
+W3C traceparent propagation remains unchanged.
+
+To search correlated logs in Grafana Loki:
+
+    {source="containers"} | json | correlation="<correlation-id>"
+
+To run the two-service correlation test:
+
+    cd services/shared
+    go test ./telemetry -run TestCorrelationAcrossServices -v
+
+Validation status: the test is implemented but local execution
+is pending due to insufficient disk space. Kong runtime
+validation is also pending.

@@ -28,6 +28,8 @@ func (runtime *Runtime) Middleware() gin.HandlerFunc {
 		attrs := []attribute.KeyValue{attribute.String("http.route", route), attribute.String("http.request.method", method)}
 		requestCtx, span := runtime.Tracer.Start(parent, method+" "+route, trace.WithSpanKind(trace.SpanKindServer), trace.WithAttributes(attrs...))
 		defer span.End()
+		requestCtx = withCorrelation(requestCtx, ctx.Request.Header.Get(CorrelationHeader))
+		ctx.Header(CorrelationHeader, correlationID(requestCtx))
 		ctx.Request = ctx.Request.WithContext(requestCtx)
 		runtime.inflight.Add(requestCtx, 1, metric.WithAttributes(attrs...))
 		start := time.Now()
@@ -71,6 +73,9 @@ func (client *transport) RoundTrip(request *http.Request) (*http.Response, error
 	defer span.End()
 	copy := request.Clone(ctx)
 	client.runtime.propagator.Inject(ctx, propagation.HeaderCarrier(copy.Header))
+	if id := correlationID(ctx); id != "" {
+		copy.Header.Set(CorrelationHeader, id)
+	}
 	response, err := client.base.RoundTrip(copy)
 	if err != nil {
 		span.SetStatus(codes.Error, "upstream unavailable")
