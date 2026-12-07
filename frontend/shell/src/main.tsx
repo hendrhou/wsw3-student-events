@@ -6,6 +6,7 @@ import { getConfig } from "@campus-pulse/api";
 import { initializeTelemetry } from "@campus-pulse/telemetry";
 import { TelemetryNavigation } from "@campus-pulse/telemetry/react";
 import { useAuth } from "./auth";
+import { loadRuntimeConfig } from "./runtime-config";
 import "@campus-pulse/ui/tokens.css";
 import "@campus-pulse/ui/components.css";
 import "./styles.css";
@@ -16,6 +17,8 @@ import "./styles.css";
  * never runs, so mocks must start here.
  */
 async function bootstrap() {
+  const config = await loadRuntimeConfig();
+  window.__CP_RUNTIME_CONFIG__ = { gatewayUrl: config.gatewayUrl };
   initializeTelemetry({
     gatewayUrl: getConfig().gatewayUrl,
     enabled: import.meta.env.VITE_TELEMETRY_ENABLED === "true",
@@ -78,4 +81,10 @@ async function bootstrap() {
   );
 }
 
-void bootstrap();
+void bootstrap().catch((error) => {
+  console.error("Application startup failed", error);
+  const root = document.getElementById("root");
+  if (root) {
+    root.textContent = "Unable to start Campus Pulse. Please check the runtime configuration.";
+  }
+});

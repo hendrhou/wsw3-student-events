@@ -1,3 +1,4 @@
+import { loadRemote } from "@module-federation/runtime";
 import type { ReactNode } from "react";
 import { useParams } from "react-router-dom";
 import type { RegistrationResult } from "@campus-pulse/contracts";
@@ -11,22 +12,22 @@ import { remote } from "./remote";
  *  - check-in embeds credentials-mfe's CredentialVerifier
  */
 
-const EventCatalogue = remote(() => import("eventsMfe/components").then((m) => m.EventCatalogue));
-const EventDetails = remote(() => import("eventsMfe/components").then((m) => m.EventDetails));
-const EventEditor = remote(() => import("eventsMfe/components").then((m) => m.EventEditor));
-const EventManager = remote(() => import("eventsMfe/components").then((m) => m.EventManager));
+const EventCatalogue = remote(() => loadRemote<typeof import("eventsMfe/components")>("eventsMfe/components").then((m) => { if (!m) throw new Error("Remote unavailable: eventsMfe/components"); return m.EventCatalogue; }));
+const EventDetails = remote(() => loadRemote<typeof import("eventsMfe/components")>("eventsMfe/components").then((m) => { if (!m) throw new Error("Remote unavailable: eventsMfe/components"); return m.EventDetails; }));
+const EventEditor = remote(() => loadRemote<typeof import("eventsMfe/components")>("eventsMfe/components").then((m) => { if (!m) throw new Error("Remote unavailable: eventsMfe/components"); return m.EventEditor; }));
+const EventManager = remote(() => loadRemote<typeof import("eventsMfe/components")>("eventsMfe/components").then((m) => { if (!m) throw new Error("Remote unavailable: eventsMfe/components"); return m.EventManager; }));
 
-const RegistrationFlowScreen = remote(() => import("participationMfe/components").then((m) => m.RegistrationFlow));
-const RegistrationPanel = remote(() => import("participationMfe/components").then((m) => m.RegistrationPanel));
-const RegistrationList = remote(() => import("participationMfe/components").then((m) => m.RegistrationList));
-const CheckInPanel = remote(() => import("participationMfe/components").then((m) => m.CheckInPanel));
+const RegistrationFlowScreen = remote(() => loadRemote<typeof import("participationMfe/components")>("participationMfe/components").then((m) => { if (!m) throw new Error("Remote unavailable: participationMfe/components"); return m.RegistrationFlow; }));
+const RegistrationPanel = remote(() => loadRemote<typeof import("participationMfe/components")>("participationMfe/components").then((m) => { if (!m) throw new Error("Remote unavailable: participationMfe/components"); return m.RegistrationPanel; }));
+const RegistrationList = remote(() => loadRemote<typeof import("participationMfe/components")>("participationMfe/components").then((m) => { if (!m) throw new Error("Remote unavailable: participationMfe/components"); return m.RegistrationList; }));
+const CheckInPanel = remote(() => loadRemote<typeof import("participationMfe/components")>("participationMfe/components").then((m) => { if (!m) throw new Error("Remote unavailable: participationMfe/components"); return m.CheckInPanel; }));
 
-const TicketWallet = remote(() => import("credentialsMfe/components").then((m) => m.TicketWallet));
-const CredentialIssuance = remote(() => import("credentialsMfe/components").then((m) => m.CredentialIssuance));
-const CredentialVerifier = remote(() => import("credentialsMfe/components").then((m) => m.CredentialVerifier));
+const TicketWallet = remote(() => loadRemote<typeof import("credentialsMfe/components")>("credentialsMfe/components").then((m) => { if (!m) throw new Error("Remote unavailable: credentialsMfe/components"); return m.TicketWallet; }));
+const CredentialIssuance = remote(() => loadRemote<typeof import("credentialsMfe/components")>("credentialsMfe/components").then((m) => { if (!m) throw new Error("Remote unavailable: credentialsMfe/components"); return m.CredentialIssuance; }));
+const CredentialVerifier = remote(() => loadRemote<typeof import("credentialsMfe/components")>("credentialsMfe/components").then((m) => { if (!m) throw new Error("Remote unavailable: credentialsMfe/components"); return m.CredentialVerifier; }));
 
-const ProfilePanel = remote(() => import("peopleMfe/components").then((m) => m.ProfilePanel));
-const TeamManager = remote(() => import("peopleMfe/components").then((m) => m.TeamManager));
+const ProfilePanel = remote(() => loadRemote<typeof import("peopleMfe/components")>("peopleMfe/components").then((m) => { if (!m) throw new Error("Remote unavailable: peopleMfe/components"); return m.ProfilePanel; }));
+const TeamManager = remote(() => loadRemote<typeof import("peopleMfe/components")>("peopleMfe/components").then((m) => { if (!m) throw new Error("Remote unavailable: peopleMfe/components"); return m.TeamManager; }));
 
 function useEventId(): string {
   return useParams<{ eventId: string }>().eventId ?? "";

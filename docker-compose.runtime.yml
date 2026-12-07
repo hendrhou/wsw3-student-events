@@ -1,0 +1,4 @@
+services:
+  shell:
+    volumes:
+      - ./frontend/docker/runtime-config.json:/usr/share/nginx/html/config.json:ro

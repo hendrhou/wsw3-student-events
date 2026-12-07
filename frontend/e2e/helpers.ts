@@ -70,12 +70,29 @@ export async function register(api: APIRequestContext, token: string, eventId: s
 
 /** Fetches the VC-JWT issued at registration from the student's wallet. */
 export async function vcJwtFor(api: APIRequestContext, token: string, eventId: string): Promise<string> {
-  const response = await api.get(`${API_URL}/tickets`, { headers: auth(token) });
-  expect(response.status(), "list tickets").toBe(200);
-  const tickets = (await response.json()) as Array<{ eventId: string; vcJwt: string | null }>;
-  const ticket = tickets.find((t) => t.eventId === eventId && t.vcJwt);
-  expect(ticket, "issued credential for the seeded registration").toBeTruthy();
-  return ticket?.vcJwt ?? "";
+  let vcJwt = "";
+
+  await expect.poll(async () => {
+    const response = await api.get(`${API_URL}/tickets`, {
+      headers: auth(token),
+    });
+
+    expect(response.status(), "list tickets").toBe(200);
+
+    const tickets = (await response.json()) as Array<{
+      eventId: string;
+      vcJwt: string | null;
+    }>;
+
+    vcJwt = tickets.find((t) => t.eventId === eventId && t.vcJwt)?.vcJwt ?? "";
+    return vcJwt;
+  }, {
+    message: "issued credential for the seeded registration",
+    timeout: 10000,
+    intervals: [100, 250, 500, 1000],
+  }).not.toBe("");
+
+  return vcJwt;
 }
 
 /**

@@ -155,3 +155,17 @@ Coverage gates are enforced per package (≥80% lines/statements).
 | OWL ontology + RDF transformation (Fuseki, SPARQL recommendations) | ✅ PR #16 |
 | Web 3.0 VC issuance/verification (VC-JWT, did:key) | ✅ PR #15 |
 | AWS deployment (Terraform apply + release pipeline) | ⬜ manual, after merge |
+
+## Runtime micro-frontend configuration
+
+The shell loads /config.json before registering remote modules.
+The production build generates this file from VITE environment variables.
+
+To override the configuration without rebuilding:
+
+    docker compose -f docker-compose.yml -f docker-compose.runtime.yml up -d
+
+Edit frontend/docker/runtime-config.json and refresh the browser.
+Remote URLs must be reachable from the browser.
+For custom ports, update the mounted JSON accordingly.
+Never include secrets in this configuration.
