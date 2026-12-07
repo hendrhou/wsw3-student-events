@@ -46,6 +46,7 @@ export function apiAssetUrl(path: string | null | undefined): string | null {
 }
 
 interface RequestOptions {
+  signal?: AbortSignal;
   method?: "GET" | "POST" | "PATCH" | "DELETE";
   body?: unknown;
   query?: Record<string, string | number | undefined>;
@@ -75,8 +76,10 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
       },
       body: isFormData ? options.body as FormData : options.body !== undefined ? JSON.stringify(options.body) : undefined,
       credentials: "include",
+      signal: options.signal,
     });
-  } catch {
+  } catch (error) {
+    if (options.signal?.aborted) throw error;
     throw new ApiError(0, "Network error — check your connection and retry");
   }
 

@@ -32,7 +32,7 @@ export function Dashboard() {
   const [filter, setFilter] = useState<StatusFilter>("All");
   const [search, setSearch] = useState("");
 
-  const eventsQuery = useQuery({ queryKey: ["organiser", "events"], queryFn: listOrganiserEvents });
+  const eventsQuery = useQuery({ queryKey: ["organiser", "events"], queryFn: ({ signal }) => listOrganiserEvents(signal) });
   const events = useMemo(() => eventsQuery.data ?? [], [eventsQuery.data]);
   const stats = computeStats(events);
 

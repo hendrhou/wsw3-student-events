@@ -71,7 +71,7 @@ export function EventForm({ mode, eventId }: { mode: "create" | "edit"; eventId?
   // Edit mode: prefill from the API
   const eventQuery = useQuery({
     queryKey: ["events", eventId],
-    queryFn: () => getEvent(eventId!),
+    queryFn: ({ signal }) => getEvent(eventId!, signal),
     enabled: mode === "edit" && Boolean(eventId),
   });
   useEffect(() => {
@@ -106,7 +106,7 @@ export function EventForm({ mode, eventId }: { mode: "create" | "edit"; eventId?
 
   const topicOptionsQuery = useQuery({
     queryKey: ["ontology", "interests", topicQuery],
-    queryFn: () => searchInterests(topicQuery),
+    queryFn: ({ signal }) => searchInterests(topicQuery, signal),
   });
 
   const mutation = useMutation({

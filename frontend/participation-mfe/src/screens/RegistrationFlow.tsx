@@ -26,7 +26,7 @@ export function RegistrationFlow({ eventId, renderCredential }: EventProps & { r
 
   const eventQuery = useQuery({
     queryKey: ["events", eventId],
-    queryFn: () => getEvent(eventId!),
+    queryFn: ({ signal }) => getEvent(eventId!, signal),
     enabled: Boolean(eventId),
   });
 

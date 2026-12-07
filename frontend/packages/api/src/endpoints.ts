@@ -37,19 +37,19 @@ export interface EventFilters {
   page?: number;
 }
 
-export async function listEvents(filters: EventFilters): Promise<EventSummary[]> {
-  const data = await apiFetch<unknown>("/events", { query: { ...filters } });
+export async function listEvents(filters: EventFilters, signal?: AbortSignal): Promise<EventSummary[]> {
+  const data = await apiFetch<unknown>("/events", { signal, query: { ...filters } });
   return z.array(EventSummarySchema).parse(data);
 }
 
-export async function getEvent(id: string): Promise<EventDetail> {
-  const data = await apiFetch<unknown>(`/events/${encodeURIComponent(id)}`);
+export async function getEvent(id: string, signal?: AbortSignal): Promise<EventDetail> {
+  const data = await apiFetch<unknown>(`/events/${encodeURIComponent(id)}`, { signal });
   return EventDetailSchema.parse(data);
 }
 
 /** Recommendations fail-soft: callers catch and hide the section (S1). */
-export async function getMyRecommendations(): Promise<Recommendation[]> {
-  const data = await apiFetch<unknown>("/recommendations/me");
+export async function getMyRecommendations(signal?: AbortSignal): Promise<Recommendation[]> {
+  const data = await apiFetch<unknown>("/recommendations/me", { signal });
   return z.array(RecommendationSchema).parse(data);
 }
 
@@ -58,14 +58,14 @@ export async function registerForEvent(eventId: string): Promise<{ bookingRef: s
   return z.object({ bookingRef: z.string() }).parse(data);
 }
 
-export async function listMyTickets(): Promise<Ticket[]> {
-  const data = await apiFetch<unknown>("/tickets");
+export async function listMyTickets(signal?: AbortSignal): Promise<Ticket[]> {
+  const data = await apiFetch<unknown>("/tickets", { signal });
   return z.array(TicketSchema).parse(data);
 }
 
 // The ticket-service keys credential status by booking reference (not ticket id).
-export async function getCredentialStatus(bookingRef: string) {
-  const data = await apiFetch<unknown>(`/tickets/${encodeURIComponent(bookingRef)}/credential-status`);
+export async function getCredentialStatus(bookingRef: string, signal?: AbortSignal) {
+  const data = await apiFetch<unknown>(`/tickets/${encodeURIComponent(bookingRef)}/credential-status`, { signal });
   return z.object({ status: CredentialStatusSchema }).parse(data);
 }
 
@@ -74,8 +74,8 @@ export async function verifyCredential(token: string) {
   return z.object({ valid: z.boolean(), bookingRef: z.string().optional(), reason: z.string().optional(), eventTitle: z.string().optional() }).parse(data);
 }
 
-export async function searchInterests(q: string): Promise<Interest[]> {
-  const data = await apiFetch<unknown>("/ontology/interests", { query: { q } });
+export async function searchInterests(q: string, signal?: AbortSignal): Promise<Interest[]> {
+  const data = await apiFetch<unknown>("/ontology/interests", { signal, query: { q } });
   return z.array(InterestSchema).parse(data);
 }
 
@@ -86,8 +86,8 @@ export async function saveMyInterests(values: string[]): Promise<{ saved: number
 
 // ---------- organiser ----------
 
-export async function listOrganiserEvents(): Promise<OrganiserEvent[]> {
-  const data = await apiFetch<unknown>("/organiser/events");
+export async function listOrganiserEvents(signal?: AbortSignal): Promise<OrganiserEvent[]> {
+  const data = await apiFetch<unknown>("/organiser/events", { signal });
   return z.array(OrganiserEventSchema).parse(data);
 }
 
@@ -113,8 +113,8 @@ export async function deleteEventCover(eventId: string): Promise<void> {
   await apiFetch<unknown>(`/organiser/events/${encodeURIComponent(eventId)}/cover`, { method: "DELETE" });
 }
 
-export async function listRegistrations(eventId: string, tab: "registered" | "waitlist" | "cancelled"): Promise<RegistrationRow[]> {
-  const data = await apiFetch<unknown>(`/organiser/events/${encodeURIComponent(eventId)}/registrations`, { query: { tab } });
+export async function listRegistrations(eventId: string, tab: "registered" | "waitlist" | "cancelled", signal?: AbortSignal): Promise<RegistrationRow[]> {
+  const data = await apiFetch<unknown>(`/organiser/events/${encodeURIComponent(eventId)}/registrations`, { signal, query: { tab } });
   return z.array(RegistrationRowSchema).parse(data);
 }
 
@@ -141,8 +141,8 @@ export async function exportRegistrationsCsv(eventId: string, query: string): Pr
 
 // ---------- admin (team management) ----------
 
-export async function listStaff(): Promise<StaffMember[]> {
-  const data = await apiFetch<unknown>("/admin/organisers");
+export async function listStaff(signal?: AbortSignal): Promise<StaffMember[]> {
+  const data = await apiFetch<unknown>("/admin/organisers", { signal });
   return z.array(StaffMemberSchema).parse(data);
 }
 

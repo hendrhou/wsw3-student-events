@@ -19,13 +19,13 @@ export function EventDetail({ eventId, actions }: EventProps & { actions?: React
 
   const eventQuery = useQuery({
     queryKey: ["events", eventId],
-    queryFn: () => getEvent(eventId!),
+    queryFn: ({ signal }) => getEvent(eventId!, signal),
     enabled: Boolean(eventId),
   });
 
   const relatedQuery = useQuery({
     queryKey: ["events", "related", eventQuery.data?.category],
-    queryFn: () => listEvents({ category: eventQuery.data?.category }),
+    queryFn: ({ signal }) => listEvents({ category: eventQuery.data?.category }, signal),
     enabled: Boolean(eventQuery.data),
   });
 

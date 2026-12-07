@@ -16,8 +16,8 @@ export function ProfileInterests() {
 
   const savedQuery = useQuery({
     queryKey: ["profile", "interests"],
-    queryFn: async () => {
-      const data = await apiFetch<ComboboxOption[]>("/profile/interests");
+    queryFn: async ({ signal }) => {
+      const data = await apiFetch<ComboboxOption[]>("/profile/interests", { signal });
       return data;
     },
   });
@@ -35,7 +35,7 @@ export function ProfileInterests() {
 
   const optionsQuery = useQuery({
     queryKey: ["ontology", "interests", debouncedQuery],
-    queryFn: () => searchInterests(debouncedQuery),
+    queryFn: ({ signal }) => searchInterests(debouncedQuery, signal),
     enabled: debouncedQuery.length >= 0,
   });
   const options = (optionsQuery.data ?? []).filter((o) => !current.some((c) => c.value === o.value));

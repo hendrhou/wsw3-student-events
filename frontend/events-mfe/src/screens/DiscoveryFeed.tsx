@@ -33,12 +33,12 @@ export function DiscoveryFeed() {
 
   const eventsQuery = useQuery({
     queryKey: ["events", { q: query, category }],
-    queryFn: () => listEvents({ q: query, category: category ?? undefined }),
+    queryFn: ({ signal }) => listEvents({ q: query, category: category ?? undefined }, signal),
   });
 
   const recsQuery = useQuery({
     queryKey: ["recommendations", "me"],
-    queryFn: getMyRecommendations,
+    queryFn: ({ signal }) => getMyRecommendations(signal),
     retry: false,
   });
 

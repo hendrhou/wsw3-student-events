@@ -22,13 +22,13 @@ export function Registrations({ eventId }: EventProps) {
 
   const eventQuery = useQuery({
     queryKey: ["events", eventId],
-    queryFn: () => getEvent(eventId!),
+    queryFn: ({ signal }) => getEvent(eventId!, signal),
     enabled: Boolean(eventId),
   });
 
   const regsQuery = useQuery({
     queryKey: ["organiser", "registrations", eventId, tab],
-    queryFn: () => listRegistrations(eventId!, tab),
+    queryFn: ({ signal }) => listRegistrations(eventId!, tab, signal),
     enabled: Boolean(eventId),
   });
 

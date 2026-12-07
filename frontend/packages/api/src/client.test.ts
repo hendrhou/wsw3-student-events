@@ -150,3 +150,34 @@ describe("apiFetch", () => {
     expect(dispatchEventMock).not.toHaveBeenCalled();
   });
 });
+
+
+describe("request cancellation", () => {
+  it("forwards AbortSignal and preserves cancellation errors", async () => {
+    const controller = new AbortController();
+    const abortError = new DOMException("Aborted", "AbortError");
+
+    fetchMock.mockImplementationOnce((_url, options: RequestInit) =>
+      new Promise((_resolve, reject) => {
+        options.signal?.addEventListener(
+          "abort",
+          () => reject(abortError),
+          { once: true },
+        );
+      }),
+    );
+
+    const request = apiFetch("/events", {
+      signal: controller.signal,
+    });
+
+    const assertion = expect(request).rejects.toBe(abortError);
+
+    controller.abort();
+
+    await assertion;
+
+    expect(fetchMock.mock.calls.at(-1)?.[1].signal)
+      .toBe(controller.signal);
+  });
+});
