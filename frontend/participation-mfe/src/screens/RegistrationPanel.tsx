@@ -5,8 +5,8 @@ import { Badge, Button, Skeleton } from "@campus-pulse/ui";
 
 export function RegistrationPanel({ eventId }: EventProps) {
   const { navigate } = useHost();
-  const event = useQuery({ queryKey: queryKeys.event(eventId), queryFn: () => getEvent(eventId) });
-  const tickets = useQuery({ queryKey: queryKeys.tickets, queryFn: listMyTickets });
+  const event = useQuery({ queryKey: queryKeys.event(eventId), queryFn: ({ signal }) => getEvent(eventId, signal) });
+  const tickets = useQuery({ queryKey: queryKeys.tickets, queryFn: ({ signal }) => listMyTickets(signal) });
   if (event.isPending || tickets.isPending) return <Skeleton height={48} />;
   if (event.isError || tickets.isError) return <p role="alert">Registration status unavailable. <Button onClick={() => { void event.refetch(); void tickets.refetch(); }}>Retry</Button></p>;
   const registered = tickets.data.some((ticket) => ticket.eventId === eventId && ticket.status !== "cancelled");

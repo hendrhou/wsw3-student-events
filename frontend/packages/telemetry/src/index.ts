@@ -61,6 +61,7 @@ export async function instrumentedFetch(url: URL, options: RequestInit): Promise
     runtime.duration.record((performance.now() - start) / 1000, { ...attributes, "http.response.status_code": response.status });
     return response;
   } catch (error) {
+    if (options.signal?.aborted) throw error;
     span.setStatus({ code: SpanStatusCode.ERROR });
     runtime.duration.record((performance.now() - start) / 1000, { ...attributes, "http.response.status_code": 0 });
     runtime.errors.add(1, { ...attributes, "error.type": "network_error" });

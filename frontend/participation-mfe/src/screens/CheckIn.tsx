@@ -32,12 +32,12 @@ export function CheckIn({ eventId, verifier }: EventProps & { verifier?: ReactNo
 
   const eventQuery = useQuery({
     queryKey: ["events", eventId],
-    queryFn: () => getEvent(eventId!),
+    queryFn: ({ signal }) => getEvent(eventId!, signal),
     enabled: Boolean(eventId),
   });
   const regsQuery = useQuery({
     queryKey: ["organiser", "registrations", eventId, "registered"],
-    queryFn: () => listRegistrations(eventId!, "registered"),
+    queryFn: ({ signal }) => listRegistrations(eventId!, "registered", signal),
     enabled: Boolean(eventId),
   });
 

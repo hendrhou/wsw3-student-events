@@ -22,7 +22,7 @@ export function Team() {
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  const staffQuery = useQuery({ queryKey: ["admin", "staff"], queryFn: listStaff });
+  const staffQuery = useQuery({ queryKey: ["admin", "staff"], queryFn: ({ signal }) => listStaff(signal) });
   const staff = staffQuery.data ?? [];
 
   const grant = useMutation({

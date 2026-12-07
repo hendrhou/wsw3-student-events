@@ -24,7 +24,7 @@ export function MyTickets() {
   const [presenting, setPresenting] = useState<Ticket | null>(null);
   const [viewingCredential, setViewingCredential] = useState<Ticket | null>(null);
 
-  const ticketsQuery = useQuery({ queryKey: queryKeys.tickets, queryFn: listMyTickets });
+  const ticketsQuery = useQuery({ queryKey: queryKeys.tickets, queryFn: ({ signal }) => listMyTickets(signal) });
 
   const tickets = useMemo(() => ticketsQuery.data ?? [], [ticketsQuery.data]);
   const upcoming = tickets.filter((t) => t.status === "upcoming");

@@ -13,7 +13,7 @@ export function CredentialIssuance({ bookingRef }: RegistrationResult) {
   }, [bookingRef]);
   const query = useQuery({
     queryKey: ["tickets", "credential-status", bookingRef],
-    queryFn: () => getCredentialStatus(bookingRef),
+    queryFn: ({ signal }) => getCredentialStatus(bookingRef, signal),
     enabled: !timedOut,
     retry: false,
     refetchInterval: (query) => query.state.data && query.state.data.status !== "Pending" ? false : 1500,
