@@ -8,25 +8,25 @@
 @prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
 
 cp:Ontology a owl:Ontology ;
-    rdfs:label "Campus Pulse Ontology" ;
-    rdfs:comment "Student events, venues, organisers, registrations and interest topics for semantic recommendations." .
+    rdfs:label "Campus Pulse Ontology"@en ;
+    rdfs:comment "Student events, venues, organisers, registrations and interest topics for semantic recommendations."@en .
 
 # ---------- Classes ----------
-cp:Event       a owl:Class ; rdfs:label "Event" .
-cp:Venue       a owl:Class ; rdfs:label "Venue" .
-cp:Organiser   a owl:Class ; rdfs:label "Organiser" .
-cp:Participant a owl:Class ; rdfs:label "Participant" .
-cp:Registration a owl:Class ; rdfs:label "Registration" .
-cp:Topic       a owl:Class ; rdfs:label "Topic" ;
-    rdfs:comment "Interest concept. Student interests and event tags both point at Topics — that shared vocabulary is what makes the recommendation SPARQL trivially explainable." .
+cp:Event       a owl:Class ; rdfs:label "Event"@en .
+cp:Venue       a owl:Class ; rdfs:label "Venue"@en .
+cp:Organiser   a owl:Class ; rdfs:label "Organiser"@en .
+cp:Participant a owl:Class ; rdfs:label "Participant"@en .
+cp:Registration a owl:Class ; rdfs:label "Registration"@en .
+cp:Topic       a owl:Class ; rdfs:label "Topic"@en ;
+    rdfs:comment "Interest concept. Student interests and event tags both point at Topics — that shared vocabulary is what makes the recommendation SPARQL trivially explainable."@en .
 
 # ---------- Object properties ----------
-cp:hasTopic     a owl:ObjectProperty ; rdfs:label "has topic" .
-cp:hasInterest  a owl:ObjectProperty ; rdfs:domain cp:Participant ; rdfs:range cp:Topic ; rdfs:label "has interest" .
-cp:hostedAt     a owl:ObjectProperty ; rdfs:domain cp:Event ; rdfs:range cp:Venue ; rdfs:label "hosted at" .
-cp:organizedBy  a owl:ObjectProperty ; rdfs:domain cp:Event ; rdfs:range cp:Organiser ; rdfs:label "organized by" .
-cp:registeredFor a owl:ObjectProperty ; rdfs:domain cp:Registration ; rdfs:range cp:Event ; rdfs:label "registered for" .
-cp:registeredBy  a owl:ObjectProperty ; rdfs:domain cp:Registration ; rdfs:range cp:Participant ; rdfs:label "registered by" .
+cp:hasTopic     a owl:ObjectProperty ; rdfs:label "has topic"@en .
+cp:hasInterest  a owl:ObjectProperty ; rdfs:domain cp:Participant ; rdfs:range cp:Topic ; rdfs:label "has interest"@en .
+cp:hostedAt     a owl:ObjectProperty ; rdfs:domain cp:Event ; rdfs:range cp:Venue ; rdfs:label "hosted at"@en .
+cp:organizedBy  a owl:ObjectProperty ; rdfs:domain cp:Event ; rdfs:range cp:Organiser ; rdfs:label "organized by"@en .
+cp:registeredFor a owl:ObjectProperty ; rdfs:domain cp:Registration ; rdfs:range cp:Event ; rdfs:label "registered for"@en .
+cp:registeredBy  a owl:ObjectProperty ; rdfs:domain cp:Registration ; rdfs:range cp:Participant ; rdfs:label "registered by"@en .
 
 # ---------- Datatype properties ----------
 cp:eventTitle  a owl:DatatypeProperty ; rdfs:domain cp:Event ; rdfs:range xsd:string .
@@ -43,3 +43,123 @@ cp:Web3             a cp:Topic ; cp:topicLabel "Web 3.0" .
 cp:SPARQL           a cp:Topic ; cp:topicLabel "SPARQL" .
 cp:KnowledgeGraphs  a cp:Topic ; cp:topicLabel "Knowledge Graphs" .
 cp:RDF              a cp:Topic ; cp:topicLabel "RDF" .
+
+# ---------- External vocabularies ----------
+@prefix schema: <https://schema.org/> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+
+cp:Ontology owl:versionInfo "2026-27, class 06, first version" .
+
+# ---------- Class hierarchy ----------
+cp:Event rdfs:subClassOf schema:Event ;
+    rdfs:comment "An academic or student event."@en .
+
+cp:Venue rdfs:subClassOf schema:Place ;
+    rdfs:comment "A physical location hosting events."@en .
+
+cp:Organiser rdfs:comment "An agent responsible for organising events."@en .
+
+cp:Participant rdfs:subClassOf schema:Person ;
+    rdfs:comment "A person participating in campus events."@en .
+
+cp:Registration rdfs:comment "A record linking a participant to an event."@en .
+
+cp:Topic rdfs:subClassOf skos:Concept .
+
+# ---------- Object property definitions ----------
+cp:hasTopic rdfs:domain cp:Event ;
+    rdfs:range cp:Topic ;
+    rdfs:comment "Links an event to a topic it covers."@en .
+
+cp:hasInterest
+    rdfs:comment "Links a participant to an interest topic."@en .
+
+cp:hostedAt
+    rdfs:comment "Links an event to its venue."@en .
+
+cp:organizedBy
+    rdfs:comment "Links an event to its organiser."@en .
+
+cp:registeredFor
+    rdfs:comment "Identifies the event associated with a registration."@en .
+
+cp:registeredBy
+    rdfs:comment "Identifies the participant associated with a registration."@en .
+
+# ---------- Datatype property definitions ----------
+cp:eventTitle rdfs:label "event title"@en ;
+    rdfs:comment "The title of an event."@en .
+
+cp:eventDate rdfs:label "event date"@en ;
+    rdfs:comment "The calendar date of an event."@en .
+
+cp:eventCategory rdfs:label "event category"@en ;
+    rdfs:comment "The textual category of an event."@en .
+
+cp:venueName rdfs:label "venue name"@en ;
+    rdfs:comment "The textual venue name associated with an event."@en .
+
+cp:topicLabel rdfs:label "topic label"@en ;
+    rdfs:comment "The human-readable name of a topic."@en .
+
+cp:userName rdfs:label "user name"@en ;
+    rdfs:comment "The display name of a participant."@en .
+
+# ---------- Event category modelling ----------
+cp:EventCategory a owl:Class ;
+    rdfs:subClassOf skos:Concept ;
+    rdfs:label "Event category"@en ;
+    rdfs:comment "A concept used to classify campus events."@en .
+
+cp:hasCategory a owl:ObjectProperty ;
+    rdfs:domain cp:Event ;
+    rdfs:range cp:EventCategory ;
+    rdfs:label "has category"@en ;
+    rdfs:comment "Links an event to its classification concept."@en .
+
+cp:hostedAt rdfs:subPropertyOf schema:location .
+cp:eventTitle rdfs:subPropertyOf schema:name .
+
+
+# ---------- Event category concepts ----------
+cp:Workshop a cp:EventCategory ;
+    skos:prefLabel "Workshop"@en ;
+    skos:definition "A practical learning session."@en .
+
+cp:Talk a cp:EventCategory ;
+    skos:prefLabel "Talk"@en ;
+    skos:definition "A presentation delivered to an audience."@en .
+
+cp:Hackathon a cp:EventCategory ;
+    skos:prefLabel "Hackathon"@en ;
+    skos:definition "A collaborative event focused on building solutions."@en .
+
+cp:Fair a cp:EventCategory ;
+    skos:prefLabel "Fair"@en ;
+    skos:definition "An exhibition bringing together organisations or participants."@en .
+
+cp:Seminar a cp:EventCategory ;
+    skos:prefLabel "Seminar"@en ;
+    skos:definition "An academic session focused on discussion and learning."@en .
+
+cp:Social a cp:EventCategory ;
+    skos:prefLabel "Social"@en ;
+    skos:definition "An event encouraging social interaction."@en .
+
+# ---------- Event specialisation ----------
+cp:WorkshopEvent a owl:Class ;
+    rdfs:subClassOf cp:Event ;
+    rdfs:label "Workshop event"@en ;
+    rdfs:comment "An event organised as a practical learning session."@en .
+
+# ---------- Topic vocabulary enrichment ----------
+@prefix wd: <http://www.wikidata.org/entity/> .
+
+cp:RDF skos:prefLabel "Resource Description Framework"@en .
+cp:SPARQL skos:prefLabel "SPARQL Protocol and RDF Query Language"@en .
+cp:SemanticWeb skos:prefLabel "Semantic Web"@en .
+cp:LinkedData skos:prefLabel "Linked Data"@en .
+cp:Web3 skos:prefLabel "Web 3.0"@en .
+cp:KnowledgeGraphs skos:prefLabel "Knowledge Graphs"@en .
+
+cp:RDF owl:sameAs wd:Q54872 .

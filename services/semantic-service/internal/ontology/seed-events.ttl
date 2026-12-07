@@ -35,3 +35,67 @@
 <https://campus-pulse.ufp.pt/users/usr_vitor> a cp:Participant ;
     cp:userName "Vítor Carvalho" ;
     cp:hasInterest cp:SemanticWeb, cp:Web3 .
+
+# ---------- Event category relationships ----------
+<https://campus-pulse.ufp.pt/events/evt-sparql>
+    cp:hasCategory cp:Workshop .
+
+<https://campus-pulse.ufp.pt/events/evt-vc-talk>
+    cp:hasCategory cp:Talk .
+
+<https://campus-pulse.ufp.pt/events/evt-hackathon>
+    cp:hasCategory cp:Hackathon .
+
+<https://campus-pulse.ufp.pt/events/evt-rdf-lab>
+    cp:hasCategory cp:Workshop .
+
+# ---------- Venue resources ----------
+@prefix schema: <https://schema.org/> .
+@prefix venue: <https://campus-pulse.ufp.pt/venues/> .
+@prefix event: <https://campus-pulse.ufp.pt/events/> .
+
+venue:building-d-room-2-14 a cp:Venue ;
+    schema:name "Building D, Room 2.14" .
+
+venue:auditorium-a a cp:Venue ;
+    schema:name "Auditorium A" .
+
+venue:main-hall a cp:Venue ;
+    schema:name "Main Hall" .
+
+venue:lab-3 a cp:Venue ;
+    schema:name "Lab 3" .
+
+# ---------- Event-venue relationships ----------
+event:evt-sparql cp:hostedAt venue:building-d-room-2-14 .
+event:evt-vc-talk cp:hostedAt venue:auditorium-a .
+event:evt-hackathon cp:hostedAt venue:main-hall .
+event:evt-rdf-lab cp:hostedAt venue:lab-3 .
+
+# ---------- Workshop event classification ----------
+event:evt-sparql a cp:WorkshopEvent .
+event:evt-rdf-lab a cp:WorkshopEvent .
+
+# ---------- Shared topic vocabulary ----------
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix wd: <http://www.wikidata.org/entity/> .
+
+cp:RDF a cp:Topic ;
+    skos:prefLabel "Resource Description Framework"@en ;
+    owl:sameAs wd:Q54872 .
+
+cp:SPARQL a cp:Topic ;
+    skos:prefLabel "SPARQL Protocol and RDF Query Language"@en .
+
+cp:SemanticWeb a cp:Topic ;
+    skos:prefLabel "Semantic Web"@en .
+
+cp:LinkedData a cp:Topic ;
+    skos:prefLabel "Linked Data"@en .
+
+cp:Web3 a cp:Topic ;
+    skos:prefLabel "Web 3.0"@en .
+
+cp:KnowledgeGraphs a cp:Topic ;
+    skos:prefLabel "Knowledge Graphs"@en .
