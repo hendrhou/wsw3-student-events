@@ -152,7 +152,22 @@ func (h *Handlers) ingestEvent(c *gin.Context) {
 	for _, t := range body.Topics {
 		b.WriteString(fmt.Sprintf(" ; cp:hasTopic cp:%s", pascal(t)))
 	}
+	if body.Category != "" {
+		categoryURI := "https://campus-pulse.ufp.pt/ontology#" + pascal(body.Category)
+		b.WriteString(fmt.Sprintf(" ; cp:hasCategory <%s>", categoryURI))
+	}
+
+	venueURI := ""
+	if strings.TrimSpace(body.Venue) != "" {
+		venueURI = "https://campus-pulse.ufp.pt/venues/" + venueSlug(body.Venue)
+		b.WriteString(fmt.Sprintf(" ; cp:hostedAt <%s>", venueURI))
+	}
+
 	b.WriteString(" .")
+
+	if venueURI != "" {
+		b.WriteString(fmt.Sprintf("\n<%s> a cp:Venue ; <https://schema.org/name> %q .", venueURI, body.Venue))
+	}
 	if err := h.SPARQL.LoadTurtle(c.Request.Context(), "@prefix cp: <https://campus-pulse.ufp.pt/ontology#> .\n@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\n"+b.String()); err != nil {
 		h.Logger.ErrorContext(c.Request.Context(), "event ingestion failed", "error", err)
 		httpx.Abort(c, 502, "ontology store unavailable")
@@ -227,4 +242,11 @@ func (c *httpEventClient) GetEvent(ctx context.Context, id string) (map[string]a
 	}
 	var out map[string]any
 	return out, json.NewDecoder(resp.Body).Decode(&out)
+}
+
+func venueSlug(value string) string {
+	parts := strings.FieldsFunc(strings.ToLower(value), func(r rune) bool {
+		return !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9')
+	})
+	return strings.Join(parts, "-")
 }

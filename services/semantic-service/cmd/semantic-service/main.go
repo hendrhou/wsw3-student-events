@@ -60,11 +60,12 @@ func main() {
 		logger.Error("store check failed", "error", err)
 		os.Exit(1)
 	}
+	if err := client.LoadTurtle(ctx, ontology.OntologyTTL); err != nil {
+		logger.Error("ontology load failed", "error", err)
+		os.Exit(1)
+	}
+
 	if empty {
-		if err := client.LoadTurtle(ctx, ontology.OntologyTTL); err != nil {
-			logger.Error("ontology load failed", "error", err)
-			os.Exit(1)
-		}
 		if err := client.LoadTurtle(ctx, ontology.SeedEventsTTL); err != nil {
 			logger.Error("seed load failed", "error", err)
 			os.Exit(1)

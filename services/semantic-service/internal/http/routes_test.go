@@ -148,7 +148,7 @@ func TestIngestEventWritesTurtle(t *testing.T) {
 		t.Fatal("no turtle written")
 	}
 	ttl := sp.loaded[0]
-	for _, want := range []string{"cp:Event", `"New Event"`, "cp:hasTopic cp:SemanticWeb", "cp:hasTopic cp:Web3"} {
+	for _, want := range []string{"cp:Event", `"New Event"`, "cp:hasTopic cp:SemanticWeb", "cp:hasTopic cp:Web3", "cp:hasCategory <https://campus-pulse.ufp.pt/ontology#Talk>", "cp:hostedAt <https://campus-pulse.ufp.pt/venues/hall>", "<https://campus-pulse.ufp.pt/venues/hall> a cp:Venue", `<https://schema.org/name> "Hall"`} {
 		if !strings.Contains(ttl, want) {
 			t.Errorf("turtle missing %q:\n%s", want, ttl)
 		}
