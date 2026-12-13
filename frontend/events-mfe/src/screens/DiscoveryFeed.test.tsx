@@ -28,3 +28,18 @@ describe("S1 DiscoveryFeed", () => {
     expect(screen.getAllByText("Full").length).toBeGreaterThan(0);
   });
 });
+
+
+describe("CQ4 Attendance recommendations", () => {
+  it("shows recommendations based on confirmed attendance", async () => {
+    renderWithProviders(<DiscoveryFeed />);
+
+    expect(await screen.findByRole("heading", {
+      name: "Based on your attendance",
+    })).toBeInTheDocument();
+
+    expect(screen.getAllByRole("link", {
+      name: "RDF Knowledge Graphs Lab",
+    }).length).toBeGreaterThan(0);
+  });
+});

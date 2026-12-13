@@ -74,17 +74,19 @@ type VerifyResult struct {
 }
 
 type Handlers struct {
-	Publisher *messaging.Publisher
-	Store     Store
-	Events    EventClient
-	Tickets   TicketClient
-	Issuer    *authx.Issuer
-	Logger    *slog.Logger
+	SemanticURL string
+	Publisher   *messaging.Publisher
+	Store       Store
+	Events      EventClient
+	Tickets     TicketClient
+	Issuer      *authx.Issuer
+	Logger      *slog.Logger
 }
 
 func RegisterRoutes(r *gin.Engine, h *Handlers) {
 	authed := r.Group("/", authx.RequireAuth(h.Issuer))
 	authed.POST("/api/events/:id/register", h.register)
+	authed.GET("/internal/attendance/me", h.attendanceHistory)
 
 	organiser := r.Group("/", authx.RequireAuth(h.Issuer), authx.RequireRole("organiser"))
 	organiser.GET("/api/organiser/events/:id/registrations", h.listRegistrations)
@@ -290,6 +292,10 @@ func (h *Handlers) checkIn(c *gin.Context) {
 		c.JSON(200, gin.H{"outcome": "invalid", "detail": "Wrong event"})
 		return
 	}
+	if h.SemanticURL != "" {
+		go h.pushAttendance(context.WithoutCancel(ctx), reg.UserID, reg.EventID)
+	}
+
 	if already {
 		c.JSON(200, gin.H{
 			"outcome": "already_checked_in", "name": reg.UserName, "studentNumber": reg.StudentNumber,
@@ -410,4 +416,77 @@ func (c *httpTicketClient) Verify(ctx context.Context, vcToken string) (*VerifyR
 
 func (c *httpTicketClient) MarkVerified(ctx context.Context, bookingRef string) error {
 	return c.post(ctx, "/internal/tickets/"+bookingRef+"/mark-verified", gin.H{}, nil)
+}
+
+// pushAttendance synchronizes confirmed attendance with the RDF graph.
+func (h *Handlers) pushAttendance(parent context.Context, userID, eventID string) {
+	ctx, cancel := context.WithTimeout(parent, 5*time.Second)
+	defer cancel()
+
+	payload, err := json.Marshal(gin.H{
+		"userId":  userID,
+		"eventId": eventID,
+	})
+	if err != nil {
+		h.Logger.WarnContext(ctx, "attendance encoding failed", "error", err)
+		return
+	}
+
+	req, err := http.NewRequestWithContext(
+		ctx,
+		http.MethodPost,
+		strings.TrimRight(h.SemanticURL, "/")+"/internal/ingest/attendance",
+		bytes.NewReader(payload),
+	)
+	if err != nil {
+		h.Logger.WarnContext(ctx, "attendance request failed", "error", err)
+		return
+	}
+
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		h.Logger.WarnContext(ctx, "attendance synchronization failed", "error", err)
+		return
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	if resp.StatusCode != http.StatusNoContent {
+		h.Logger.WarnContext(ctx, "attendance synchronization rejected",
+			"status", resp.StatusCode)
+		return
+	}
+
+	h.Logger.InfoContext(ctx, "attendance synchronized")
+}
+
+// attendanceHistory returns confirmed attendance for the authenticated user.
+func (h *Handlers) attendanceHistory(c *gin.Context) {
+	claims := authx.GetClaims(c)
+
+	regs, err := h.Store.ListByUser(
+		c.Request.Context(), claims.UserID,
+	)
+	if err != nil {
+		h.Logger.ErrorContext(c.Request.Context(),
+			"attendance history lookup failed", "error", err)
+		httpx.Internal(c)
+		return
+	}
+
+	eventIDs := make([]string, 0)
+	seen := make(map[string]bool)
+
+	for _, reg := range regs {
+		if reg.Status == "Checked-in" &&
+			reg.CheckedInAt != nil &&
+			!seen[reg.EventID] {
+
+			eventIDs = append(eventIDs, reg.EventID)
+			seen[reg.EventID] = true
+		}
+	}
+
+	c.JSON(200, gin.H{"eventIds": eventIDs})
 }

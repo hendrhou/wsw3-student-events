@@ -206,6 +206,7 @@ services:
       JWT_SECRET: ${JWT_SECRET:-dev-only-insecure-change-me}
       EVENT_SERVICE_URL: http://event-service:8080
       TICKET_SERVICE_URL: http://ticket-service:8080
+      SEMANTIC_SERVICE_URL: http://semantic-service:8080
     depends_on:
       nats:
         condition: service_healthy
@@ -232,6 +233,7 @@ services:
       PORT: "8080"
       JWT_SECRET: ${JWT_SECRET:-dev-only-insecure-change-me}
       EVENT_SERVICE_URL: http://event-service:8080
+      REGISTRATION_SERVICE_URL: http://registration-service:8080
     depends_on:
       fuseki:
         condition: service_healthy

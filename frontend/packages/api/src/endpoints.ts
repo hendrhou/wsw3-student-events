@@ -155,3 +155,19 @@ export async function grantOrganiser(email: string): Promise<{ user: StaffMember
 export async function revokeOrganiser(email: string): Promise<void> {
   await apiFetch<unknown>(`/admin/organisers/${encodeURIComponent(email)}`, { method: "DELETE" });
 }
+
+
+export async function getSameCategoryRecommendations(id: string, signal?: AbortSignal): Promise<Recommendation[]> {
+  const data = await apiFetch<unknown>(`/recommendations/events/${encodeURIComponent(id)}/category`, { signal });
+  return z.array(RecommendationSchema).parse(data);
+}
+
+export async function getSharedTopicRecommendations(id: string, signal?: AbortSignal): Promise<Recommendation[]> {
+  const data = await apiFetch<unknown>(`/recommendations/events/${encodeURIComponent(id)}/topics`, { signal });
+  return z.array(RecommendationSchema).parse(data);
+}
+
+export async function getAttendanceRecommendations(signal?: AbortSignal): Promise<Recommendation[]> {
+  const data = await apiFetch<unknown>("/recommendations/me/attendance", { signal });
+  return z.array(RecommendationSchema).parse(data);
+}

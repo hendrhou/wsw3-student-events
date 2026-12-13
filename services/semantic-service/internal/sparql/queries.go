@@ -22,7 +22,7 @@ SELECT DISTINCT ?event ?title ?topicLabel WHERE {
   ?event a cp:Event ; cp:hasTopic ?interest ; cp:eventTitle ?title .
   ?interest cp:topicLabel ?topicLabel .
 } ORDER BY ?title
-LIMIT 5`, userURI)
+`, userURI)
 }
 
 // Q2: "Which interest concepts match a search string?" (ontology combobox).
@@ -57,4 +57,63 @@ func UserInterestLabels(userURI string) string {
 SELECT ?label WHERE {
   <%s> cp:hasInterest ?t . ?t cp:topicLabel ?label .
 } ORDER BY ?label`, userURI)
+}
+
+// CQ2: Which other events belong to the same category?
+func EventsBySameCategory(eventURI string) string {
+	return Prefixes + fmt.Sprintf(`
+SELECT DISTINCT ?event ?title ?category WHERE {
+  <%s> cp:hasCategory ?category .
+  ?event a cp:Event ;
+         cp:hasCategory ?category ;
+         cp:eventTitle ?title .
+  FILTER(?event != <%s>)
+} ORDER BY ?title`, eventURI, eventURI)
+}
+
+// CQ3: Which other events share topics with a selected event?
+func EventsBySharedTopics(eventURI string) string {
+	return Prefixes + fmt.Sprintf(`
+SELECT DISTINCT ?event ?title ?topic ?topicLabel WHERE {
+  <%s> cp:hasTopic ?topic .
+  ?event a cp:Event ;
+         cp:hasTopic ?topic ;
+         cp:eventTitle ?title .
+  ?topic cp:topicLabel ?topicLabel .
+  FILTER(?event != <%s>)
+} ORDER BY ?title ?topicLabel`, eventURI, eventURI)
+}
+
+// CQ4: Which upcoming events are similar to previously attended events?
+func RecommendationsFromAttendance(userURI, today string) string {
+	return Prefixes + fmt.Sprintf(`
+SELECT DISTINCT ?event ?title ?previous ?previousTitle ?reason WHERE {
+    VALUES ?student { <%s> }
+
+    ?student cp:attended ?previous .
+
+    ?previous cp:eventTitle ?previousTitle .
+
+    ?event a cp:Event ;
+           cp:eventTitle ?title ;
+           cp:eventDate ?date .
+
+    {
+        ?previous cp:hasCategory ?category .
+        ?event cp:hasCategory ?category .
+        BIND("Same category" AS ?reason)
+    }
+    UNION
+    {
+        ?previous cp:hasTopic ?topic .
+        ?event cp:hasTopic ?topic .
+        ?topic cp:topicLabel ?reason .
+    }
+
+    FILTER(?date >= "%s"^^xsd:date)
+    FILTER NOT EXISTS {
+        ?student cp:attended ?event .
+    }
+}
+ORDER BY ?title ?previousTitle ?reason`, userURI, today)
 }

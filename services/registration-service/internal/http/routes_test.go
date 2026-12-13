@@ -107,24 +107,28 @@ type fakeEvents struct {
 	lookupErr error
 }
 
-func (f *fakeEvents) GetEvent(context.Context, string) (*EventView, error) { return f.view, f.lookupErr }
+func (f *fakeEvents) GetEvent(context.Context, string) (*EventView, error) {
+	return f.view, f.lookupErr
+}
 func (f *fakeEvents) AdjustCounters(_ context.Context, id string, _, _ int) error {
 	f.adjusted = append(f.adjusted, id)
 	return nil
 }
 
 type fakeTickets struct {
-	issued  []IssueRequest
-	verify  *VerifyResult
+	issued    []IssueRequest
+	verify    *VerifyResult
 	verifyErr error
-	marked  []string
+	marked    []string
 }
 
 func (f *fakeTickets) Issue(_ context.Context, in IssueRequest) error {
 	f.issued = append(f.issued, in)
 	return nil
 }
-func (f *fakeTickets) Verify(context.Context, string) (*VerifyResult, error) { return f.verify, f.verifyErr }
+func (f *fakeTickets) Verify(context.Context, string) (*VerifyResult, error) {
+	return f.verify, f.verifyErr
+}
 func (f *fakeTickets) MarkVerified(_ context.Context, ref string) error {
 	f.marked = append(f.marked, ref)
 	return nil
@@ -336,5 +340,148 @@ func TestCheckInVerificationUnavailable(t *testing.T) {
 	r.ServeHTTP(w, authedReq(t, http.MethodPost, "/api/organiser/events/e1/check-in", `{"vcToken":"ok"}`, "organiser"))
 	if !strings.Contains(w.Body.String(), "unavailable") {
 		t.Errorf("got %q", w.Body.String())
+	}
+}
+
+func TestCheckInPushesAttendance(t *testing.T) {
+	received := make(chan map[string]string, 1)
+
+	semantic := httptest.NewServer(http.HandlerFunc(
+		func(w http.ResponseWriter, r *http.Request) {
+			if r.Method != http.MethodPost ||
+				r.URL.Path != "/internal/ingest/attendance" {
+				w.WriteHeader(404)
+				return
+			}
+
+			var payload map[string]string
+			if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
+				w.WriteHeader(400)
+				return
+			}
+
+			received <- payload
+			w.WriteHeader(204)
+		},
+	))
+	defer semantic.Close()
+
+	st := &fakeStore{regs: []store.Registration{
+		{
+			BookingRef: "CP-1",
+			EventID:    "evt-sparql",
+			UserID:     "usr_ana",
+			UserName:   "Ana Silva",
+			Status:     "Confirmed",
+		},
+	}}
+
+	issuer, _ := authx.NewIssuer(testSecret, time.Hour)
+	logger := slog.New(slog.NewJSONHandler(&bytes.Buffer{}, nil))
+
+	r := gin.New()
+
+	RegisterRoutes(r, &Handlers{
+		Store:  st,
+		Events: &fakeEvents{},
+		Tickets: &fakeTickets{
+			verify: &VerifyResult{
+				Valid:      true,
+				BookingRef: "CP-1",
+			},
+		},
+		Issuer:      issuer,
+		Logger:      logger,
+		SemanticURL: semantic.URL,
+	})
+
+	w := httptest.NewRecorder()
+
+	r.ServeHTTP(w, authedReq(t, http.MethodPost,
+		"/api/organiser/events/evt-sparql/check-in",
+		`{"vcToken":"ok"}`, "organiser"))
+
+	if w.Code != 200 ||
+		!strings.Contains(w.Body.String(), `"outcome":"verified"`) {
+		t.Fatalf("check-in failed: %d %s", w.Code, w.Body.String())
+	}
+
+	select {
+	case payload := <-received:
+		if payload["userId"] != "usr_ana" ||
+			payload["eventId"] != "evt-sparql" {
+			t.Errorf("wrong attendance payload: %v", payload)
+		}
+
+	case <-time.After(5 * time.Second):
+		t.Fatal("attendance synchronization not received")
+	}
+}
+
+func TestAttendanceHistory(t *testing.T) {
+	now := time.Now()
+
+	st := &fakeStore{regs: []store.Registration{
+		{
+			EventID:     "evt-sparql",
+			UserID:      "usr_vitor",
+			Status:      "Checked-in",
+			CheckedInAt: &now,
+		},
+		{
+			EventID: "evt-hackathon",
+			UserID:  "usr_vitor",
+			Status:  "Confirmed",
+		},
+		{
+			EventID: "evt-rdf-lab",
+			UserID:  "usr_vitor",
+			Status:  "Waitlisted",
+		},
+		{
+			EventID:     "evt-vc-talk",
+			UserID:      "usr_ana",
+			Status:      "Checked-in",
+			CheckedInAt: &now,
+		},
+		{
+			EventID: "evt-no-date",
+			UserID:  "usr_vitor",
+			Status:  "Checked-in",
+		},
+	}}
+
+	r := setup(st, &fakeEvents{}, &fakeTickets{})
+	w := httptest.NewRecorder()
+
+	r.ServeHTTP(w, authedReq(t, http.MethodGet,
+		"/internal/attendance/me", "", "user"))
+
+	if w.Code != 200 {
+		t.Fatalf("expected 200, got %d: %s", w.Code, w.Body.String())
+	}
+
+	var out struct {
+		EventIDs []string `json:"eventIds"`
+	}
+
+	if err := json.Unmarshal(w.Body.Bytes(), &out); err != nil {
+		t.Fatal(err)
+	}
+
+	if len(out.EventIDs) != 1 || out.EventIDs[0] != "evt-sparql" {
+		t.Errorf("unexpected attendance history: %v", out.EventIDs)
+	}
+}
+
+func TestAttendanceHistoryRequiresAuth(t *testing.T) {
+	r := setup(&fakeStore{}, &fakeEvents{}, &fakeTickets{})
+	w := httptest.NewRecorder()
+
+	r.ServeHTTP(w, httptest.NewRequest(
+		http.MethodGet, "/internal/attendance/me", nil))
+
+	if w.Code != 401 {
+		t.Errorf("expected 401, got %d", w.Code)
 	}
 }

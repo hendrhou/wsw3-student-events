@@ -86,12 +86,13 @@ func main() {
 	}
 
 	http.RegisterRoutes(router, &http.Handlers{
-		Publisher: publisher,
-		Store:     st,
-		Events:    http.NewEventClient(os.Getenv("EVENT_SERVICE_URL")),
-		Tickets:   http.NewTicketClient(os.Getenv("TICKET_SERVICE_URL")),
-		Issuer:    issuer,
-		Logger:    logger,
+		SemanticURL: os.Getenv("SEMANTIC_SERVICE_URL"),
+		Publisher:   publisher,
+		Store:       st,
+		Events:      http.NewEventClient(os.Getenv("EVENT_SERVICE_URL")),
+		Tickets:     http.NewTicketClient(os.Getenv("TICKET_SERVICE_URL")),
+		Issuer:      issuer,
+		Logger:      logger,
 	})
 
 	logger.Info("registration-service listening", "port", cfg.Port, "env", cfg.Env)

@@ -30,6 +30,7 @@ type EventClient interface {
 }
 
 type Handlers struct {
+	Attendance  AttendanceClient
 	SPARQL      SPARQL
 	Events      EventClient
 	SessionKeys *authx.Issuer
@@ -41,10 +42,14 @@ func RegisterRoutes(r *gin.Engine, h *Handlers) {
 
 	authed := r.Group("/", authx.RequireAuth(h.SessionKeys))
 	authed.GET("/api/recommendations/me", h.recommendations)
+	authed.GET("/api/recommendations/events/:id/category", h.sameCategory)
+	authed.GET("/api/recommendations/events/:id/topics", h.sharedTopics)
+	authed.GET("/api/recommendations/me/attendance", h.attendanceRecommendations)
 
 	// Service-to-service ingestion (compose network only; not routed by Kong)
 	r.POST("/internal/ingest/event", h.ingestEvent)
 	r.POST("/internal/ingest/interests", h.ingestInterests)
+	r.POST("/internal/ingest/attendance", h.ingestAttendance)
 }
 
 // ---------- ontology browsing ----------
@@ -95,35 +100,15 @@ func valueFromURI(uri string) string {
 
 func (h *Handlers) recommendations(c *gin.Context) {
 	claims := authx.GetClaims(c)
-	userURI := "https://campus-pulse.ufp.pt/users/" + claims.UserID
-	ctx := c.Request.Context()
 
-	rows, err := h.SPARQL.Select(ctx, sparql.RecommendationsForUser(userURI))
-	if err != nil {
-		h.Logger.ErrorContext(c.Request.Context(), "recommendation query failed", "error", err)
-		httpx.Abort(c, 502, "recommendations unavailable")
+	if !validResourceID(claims.UserID) {
+		httpx.BadRequest(c, "invalid user ID")
 		return
 	}
-	// Student-side fail-soft contract: an empty list hides the section.
-	out := []gin.H{}
-	for _, row := range rows {
-		eventID := row["event"]
-		if i := strings.LastIndex(eventID, "/"); i >= 0 {
-			eventID = eventID[i+1:]
-		}
-		event, err := h.Events.GetEvent(ctx, eventID)
-		if err != nil {
-			h.Logger.WarnContext(c.Request.Context(), "recommended event missing from catalogue", "error", err)
-			continue
-		}
-		topicLabel := row["topicLabel"]
-		out = append(out, gin.H{
-			"event":       event,
-			"matchReason": topicLabel,
-			"explanation": fmt.Sprintf("Recommended because you follow %s and this event is tagged with it.", topicLabel),
-		})
-	}
-	c.JSON(200, out)
+
+	userURI := "https://campus-pulse.ufp.pt/users/" + claims.UserID
+
+	h.semanticSuggestions(c, sparql.RecommendationsForUser(userURI), "CQ1")
 }
 
 // ---------- ingestion (push-on-write) ----------
@@ -258,4 +243,55 @@ func venueSlug(value string) string {
 		return !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9')
 	})
 	return strings.Join(parts, "-")
+}
+
+// ---------- Attendance ingestion (CQ4) ----------
+
+type ingestAttendanceBody struct {
+	UserID  string `json:"userId"`
+	EventID string `json:"eventId"`
+}
+
+func validResourceID(value string) bool {
+	if value == "" {
+		return false
+	}
+
+	for _, r := range value {
+		if !((r >= 'a' && r <= 'z') ||
+			(r >= 'A' && r <= 'Z') ||
+			(r >= '0' && r <= '9') ||
+			r == '-' || r == '_') {
+			return false
+		}
+	}
+
+	return true
+}
+
+func (h *Handlers) ingestAttendance(c *gin.Context) {
+	var body ingestAttendanceBody
+
+	if err := c.ShouldBindJSON(&body); err != nil ||
+		!validResourceID(body.UserID) ||
+		!validResourceID(body.EventID) {
+		httpx.BadRequest(c, "valid userId and eventId are required")
+		return
+	}
+
+	turtle := fmt.Sprintf(
+		`@prefix cp: <https://campus-pulse.ufp.pt/ontology#> .
+<https://campus-pulse.ufp.pt/users/%s> a cp:Participant ;
+    cp:attended <https://campus-pulse.ufp.pt/events/%s> .`,
+		body.UserID, body.EventID,
+	)
+
+	if err := h.SPARQL.LoadTurtle(c.Request.Context(), turtle); err != nil {
+		h.Logger.ErrorContext(c.Request.Context(),
+			"attendance ingestion failed", "error", err)
+		httpx.Abort(c, 502, "ontology store unavailable")
+		return
+	}
+
+	c.Status(204)
 }
