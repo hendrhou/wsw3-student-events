@@ -230,3 +230,88 @@ func TestIngestEventStoreDown502(t *testing.T) {
 		t.Errorf("expected 502, got %d", w.Code)
 	}
 }
+
+func TestIngestAttendanceWritesTurtle(t *testing.T) {
+	sp := &fakeSPARQL{}
+	r := setup(sp, &fakeEvents{})
+
+	w := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost,
+		"/internal/ingest/attendance",
+		strings.NewReader(
+			`{"userId":"usr_vitor","eventId":"evt-sparql"}`))
+
+	req.Header.Set("Content-Type", "application/json")
+	r.ServeHTTP(w, req)
+
+	if w.Code != 204 {
+		t.Fatalf("expected 204, got %d", w.Code)
+	}
+
+	if len(sp.loaded) != 1 {
+		t.Fatal("expected one Turtle update")
+	}
+
+	for _, want := range []string{
+		"<https://campus-pulse.ufp.pt/users/usr_vitor>",
+		"a cp:Participant",
+		"cp:attended <https://campus-pulse.ufp.pt/events/evt-sparql>",
+	} {
+		if !strings.Contains(sp.loaded[0], want) {
+			t.Errorf("Turtle missing %q", want)
+		}
+	}
+}
+
+func TestIngestAttendanceInvalidIDs(t *testing.T) {
+	cases := []string{
+		`{}`,
+		`{"userId":"","eventId":"evt-sparql"}`,
+		`{"userId":"usr_vitor","eventId":""}`,
+		`{"userId":"usr>invalid","eventId":"evt-sparql"}`,
+		`{"userId":"usr_vitor","eventId":"evt/invalid"}`,
+		`{"userId":"usr vitor","eventId":"evt-sparql"}`,
+		`{"userId":`,
+	}
+
+	for _, payload := range cases {
+		t.Run(payload, func(t *testing.T) {
+			sp := &fakeSPARQL{}
+			r := setup(sp, &fakeEvents{})
+
+			w := httptest.NewRecorder()
+			req := httptest.NewRequest(http.MethodPost,
+				"/internal/ingest/attendance",
+				strings.NewReader(payload))
+
+			req.Header.Set("Content-Type", "application/json")
+			r.ServeHTTP(w, req)
+
+			if w.Code != 400 {
+				t.Errorf("expected 400, got %d", w.Code)
+			}
+
+			if len(sp.loaded) != 0 {
+				t.Error("invalid attendance must not reach RDF store")
+			}
+		})
+	}
+}
+
+func TestIngestAttendanceStoreDown502(t *testing.T) {
+	sp := &fakeSPARQL{err: errors.New("connection refused")}
+	r := setup(sp, &fakeEvents{})
+
+	w := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost,
+		"/internal/ingest/attendance",
+		strings.NewReader(
+			`{"userId":"usr_vitor","eventId":"evt-sparql"}`))
+
+	req.Header.Set("Content-Type", "application/json")
+	r.ServeHTTP(w, req)
+
+	if w.Code != 502 {
+		t.Errorf("expected 502, got %d", w.Code)
+	}
+}

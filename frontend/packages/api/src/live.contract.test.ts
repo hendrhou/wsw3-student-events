@@ -61,6 +61,9 @@ describeLive("gateway live contract", () => {
   let organiserToken: string;
   let organiserEmail: string;
   let eventId: string;
+  let sameCategoryId: string;
+  let sharedTopicId: string;
+  let unrelatedId: string;
   let eventTitle: string;
   let bookingRef: string;
   let vcJwt: string;
@@ -109,10 +112,53 @@ describeLive("gateway live contract", () => {
     });
     expect(created.status, "create event").toBe(201);
     eventId = z.object({ id: z.string().min(1) }).parse(await created.json()).id;
-  }, 30_000);
+
+    async function createSemanticEvent(
+      suffix: string,
+      category: string,
+      topics: string[],
+    ): Promise<string> {
+      const response = await request("/organiser/events", {
+        token: organiserToken,
+        method: "POST",
+        body: {
+          title: `Semantic ${suffix} ${run}`,
+          shortDescription: "Semantic competency test",
+          fullDescription: "Created for semantic integration tests.",
+          category,
+          date,
+          startTime: "14:00",
+          endTime: "16:00",
+          venue: "Lab 3",
+          online: false,
+          onlineUrl: null,
+          capacity: 20,
+          waitlist: false,
+          registrationDeadline: null,
+          topics,
+        },
+      });
+
+      expect(response.status, suffix).toBe(201);
+      return z.object({ id: z.string().min(1) })
+        .parse(await response.json()).id;
+    }
+
+    sameCategoryId = await createSemanticEvent(
+      "B", "Lecture", ["rdf"],
+    );
+
+    sharedTopicId = await createSemanticEvent(
+      "C", "Workshop", ["semantic-web"],
+    );
+
+    unrelatedId = await createSemanticEvent(
+      "D", "Seminar", ["web3"],
+    );
+  }, 60_000);
 
   it("rejects anonymous calls to protected routes with the error envelope", async () => {
-    for (const path of ["/tickets", "/auth/me", "/organiser/events", "/recommendations/me"]) {
+    for (const path of ["/tickets", "/auth/me", "/organiser/events", "/recommendations/me", "/recommendations/events/evt-sparql/category", "/recommendations/events/evt-sparql/topics", "/recommendations/me/attendance"]) {
       const response = await request(path);
       expect(response.status, path).toBe(401);
       ErrorEnvelope.parse(await response.json());
@@ -139,7 +185,7 @@ describeLive("gateway live contract", () => {
     const response = await request(`/events?q=${encodeURIComponent(run)}`);
     expect(response.status).toBe(200);
     const filtered = z.array(EventSummarySchema).parse(await response.json());
-    expect(filtered.map((e) => e.id)).toEqual([eventId]);
+    expect(filtered.map((e) => e.id).sort()).toEqual([eventId, sameCategoryId, sharedTopicId, unrelatedId].sort());
   });
 
   it("serves event detail in the EventDetail shape", async () => {
@@ -222,6 +268,20 @@ describeLive("gateway live contract", () => {
     expect(rows.some((r) => r.name === run && r.status === "Confirmed")).toBe(true);
   });
 
+  it("CQ4 ignores registration without attendance", async () => {
+    const response = await request(
+      "/recommendations/me/attendance",
+      { token: organiserToken },
+    );
+
+    expect(response.status).toBe(200);
+
+    const rows = z.array(RecommendationSchema)
+      .parse(await response.json());
+
+    expect(rows).toEqual([]);
+  });
+
   it("checks in the credential and reports re-scans idempotently", async () => {
     const first = await request(`/organiser/events/${encodeURIComponent(eventId)}/check-in`, {
       token: organiserToken,
@@ -275,6 +335,142 @@ describeLive("gateway live contract", () => {
     // Fresh stacks may return zero recommendations; the shape is the contract.
     z.array(RecommendationSchema).parse(await response.json());
   });
+
+  it("CQ2 recommends events in the same category", async () => {
+    await expect.poll(async () => {
+      const response = await request(
+        `/recommendations/events/${eventId}/category`,
+        { token: organiserToken },
+      );
+
+      expect(response.status).toBe(200);
+
+      const rows = z.array(RecommendationSchema)
+        .parse(await response.json());
+
+      const ids = rows.map((r) => r.event.id);
+
+      return {
+        matched: rows.some((r) =>
+          r.event.id === sameCategoryId &&
+          r.matchReason === "Lecture" &&
+          r.explanation.includes("same category")
+        ),
+        excludesSource: !ids.includes(eventId),
+        excludesSharedTopic: !ids.includes(sharedTopicId),
+        excludesUnrelated: !ids.includes(unrelatedId),
+      };
+    }, { timeout: 15_000 }).toEqual({
+      matched: true,
+      excludesSource: true,
+      excludesSharedTopic: true,
+      excludesUnrelated: true,
+    });
+  }, 20_000);
+
+  it("CQ3 recommends events sharing semantic topics", async () => {
+    await expect.poll(async () => {
+      const response = await request(
+        `/recommendations/events/${eventId}/topics`,
+        { token: organiserToken },
+      );
+
+      expect(response.status).toBe(200);
+
+      const rows = z.array(RecommendationSchema)
+        .parse(await response.json());
+
+      const ids = rows.map((r) => r.event.id);
+
+      return {
+        matched: rows.some((r) =>
+          r.event.id === sharedTopicId &&
+          r.matchReason.includes("Semantic Web") &&
+          r.explanation.includes("shares the topic")
+        ),
+        excludesSource: !ids.includes(eventId),
+        excludesCategoryOnly: !ids.includes(sameCategoryId),
+        excludesUnrelated: !ids.includes(unrelatedId),
+      };
+    }, { timeout: 15_000 }).toEqual({
+      matched: true,
+      excludesSource: true,
+      excludesCategoryOnly: true,
+      excludesUnrelated: true,
+    });
+  }, 20_000);
+
+  it("CQ4 recommends similar events after confirmed attendance", async () => {
+    await expect.poll(async () => {
+      const response = await request(
+        "/recommendations/me/attendance",
+        { token: organiserToken },
+      );
+
+      expect(response.status).toBe(200);
+
+      const rows = z.array(RecommendationSchema)
+        .parse(await response.json());
+
+      const ids = rows.map((r) => r.event.id);
+
+      return {
+        sameCategory: rows.some((r) =>
+          r.event.id === sameCategoryId &&
+          r.matchReason.includes("Same category") &&
+          r.explanation.includes(eventTitle)
+        ),
+        sharedTopic: rows.some((r) =>
+          r.event.id === sharedTopicId &&
+          r.matchReason.includes("Semantic Web") &&
+          r.explanation.includes(eventTitle)
+        ),
+        excludesAttended: !ids.includes(eventId),
+        excludesUnrelated: !ids.includes(unrelatedId),
+        uniqueEvents: new Set(ids).size === ids.length,
+      };
+    }, { timeout: 15_000 }).toEqual({
+      sameCategory: true,
+      sharedTopic: true,
+      excludesAttended: true,
+      excludesUnrelated: true,
+      uniqueEvents: true,
+    });
+  }, 20_000);
+
+  it("CQ1 recommends events matching student interests", async () => {
+    await expect.poll(async () => {
+      const response = await request(
+        "/recommendations/me",
+        { token: organiserToken },
+      );
+
+      expect(response.status).toBe(200);
+
+      const rows = z.array(RecommendationSchema)
+        .parse(await response.json());
+
+      const ids = rows.map((r) => r.event.id);
+
+      return {
+        matchesInterest: rows.some((r) =>
+          r.event.id === eventId &&
+          r.matchReason.includes("Semantic Web") &&
+          r.explanation.includes("Semantic Web")
+        ),
+        excludesCategoryOnly: !ids.includes(sameCategoryId),
+        excludesUnrelated: !ids.includes(unrelatedId),
+        uniqueEvents: new Set(ids).size === ids.length,
+        respectsLimit: rows.length <= 5,
+      };
+    }, { timeout: 15_000 }).toEqual({
+      matchesInterest: true,
+      excludesCategoryOnly: true,
+      excludesUnrelated: true,
+      uniqueEvents: true,
+      respectsLimit: true,
+    });
+  }, 20_000);
 
   it("supports admin team management end to end", async () => {
     const staff = await request("/admin/organisers", { token: adminToken });

@@ -29,7 +29,7 @@ describe("S2 EventDetail", () => {
 
   it("shows semantic related events from the same category", async () => {
     renderWithProviders(<EventDetail />, { initialEntries: ["/events/evt-sparql"], path: "/events/:eventId" });
-    expect(await screen.findByRole("heading", { name: "Related events" }, { timeout: 3000 })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Events in the same category" }, { timeout: 3000 })).toBeInTheDocument();
     expect(await screen.findByRole("link", { name: "RDF Knowledge Graphs Lab" })).toBeInTheDocument();
   });
 
@@ -37,7 +37,7 @@ describe("S2 EventDetail", () => {
     renderWithProviders(<EventDetail />, { initialEntries: ["/events/evt-careers"], path: "/events/:eventId" });
     expect(await screen.findByRole("heading", { name: "Careers Fair: Tech Edition" })).toBeInTheDocument();
     await waitFor(() => {
-      expect(screen.queryByRole("heading", { name: "Related events" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("heading", { name: "Events in the same category" })).not.toBeInTheDocument();
     });
   });
 
@@ -49,5 +49,23 @@ describe("S2 EventDetail", () => {
   it("renders a designed 404 state for unknown events", async () => {
     renderWithProviders(<EventDetail />, { initialEntries: ["/events/nope"], path: "/events/:eventId" });
     expect(await screen.findByRole("heading", { name: "Event not found" })).toBeInTheDocument();
+  });
+});
+
+
+describe("CQ3 Shared topics", () => {
+  it("shows events with shared semantic topics", async () => {
+    renderWithProviders(<EventDetail />, {
+      initialEntries: ["/events/evt-sparql"],
+      path: "/events/:eventId",
+    });
+
+    expect(await screen.findByRole("heading", {
+      name: "Events with shared topics",
+    })).toBeInTheDocument();
+
+    expect(await screen.findByRole("link", {
+      name: "UFP Hackathon 2026",
+    })).toBeInTheDocument();
   });
 });

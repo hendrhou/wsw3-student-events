@@ -163,3 +163,10 @@ cp:Web3 skos:prefLabel "Web 3.0"@en .
 cp:KnowledgeGraphs skos:prefLabel "Knowledge Graphs"@en .
 
 cp:RDF owl:sameAs wd:Q54872 .
+
+# ---------- Attendance modelling (CQ4) ----------
+cp:attended a owl:ObjectProperty ;
+    rdfs:domain cp:Participant ;
+    rdfs:range cp:Event ;
+    rdfs:label "attended"@en ;
+    rdfs:comment "Links a participant to an event where attendance was confirmed by check-in."@en .

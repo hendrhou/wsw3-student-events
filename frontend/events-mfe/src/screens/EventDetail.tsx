@@ -1,8 +1,9 @@
+import { SemanticRecommendations } from "./SemanticRecommendations";
 import { useHost, type EventProps } from "@campus-pulse/contracts";
 import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { apiAssetUrl, getEvent, listEvents } from "@campus-pulse/api";
-import { Badge, Button, EmptyState, EventCard, ProgressBar, Skeleton } from "@campus-pulse/ui";
+import { apiAssetUrl, getEvent, getSameCategoryRecommendations, getSharedTopicRecommendations } from "@campus-pulse/api";
+import { Badge, Button, EmptyState, ProgressBar, Skeleton } from "@campus-pulse/ui";
 
 /** Register button states (student-mfe.md S2): default/loading/registered/full/past. */
 export function registerCtaState(event: { full: boolean; past: boolean }, registered: boolean): "register" | "registered" | "waitlist" | "ended" {
@@ -23,10 +24,18 @@ export function EventDetail({ eventId, actions }: EventProps & { actions?: React
     enabled: Boolean(eventId),
   });
 
-  const relatedQuery = useQuery({
-    queryKey: ["events", "related", eventQuery.data?.category],
-    queryFn: ({ signal }) => listEvents({ category: eventQuery.data?.category }, signal),
-    enabled: Boolean(eventQuery.data),
+  const categoryQuery = useQuery({
+    queryKey: ["recommendations", "events", eventId, "category"],
+    queryFn: ({ signal }) => getSameCategoryRecommendations(eventId!, signal),
+    enabled: Boolean(eventId && eventQuery.data),
+    retry: false,
+  });
+
+  const topicsQuery = useQuery({
+    queryKey: ["recommendations", "events", eventId, "topics"],
+    queryFn: ({ signal }) => getSharedTopicRecommendations(eventId!, signal),
+    enabled: Boolean(eventId && eventQuery.data),
+    retry: false,
   });
 
   if (eventQuery.isLoading) {
@@ -53,7 +62,6 @@ export function EventDetail({ eventId, actions }: EventProps & { actions?: React
   const event = eventQuery.data;
   const coverSrc = apiAssetUrl(event.coverUrl);
   const seatsLeft = event.capacity.total - event.capacity.used;
-  const related = (relatedQuery.data ?? []).filter((e) => e.id !== event.id).slice(0, 3);
 
   return (
     <div className="cp-page">
@@ -113,26 +121,21 @@ export function EventDetail({ eventId, actions }: EventProps & { actions?: React
         </aside>
       </div>
 
-      {related.length > 0 ? (
-        <section aria-labelledby="related-heading">
-          <h2 id="related-heading" className="cp-page__h2" style={{ marginBottom: "var(--cp-space-4)" }}>Related events</h2>
-          <div className="cp-card-grid">
-            {related.map((e) => (
-              <EventCard
-                key={e.id}
-                title={e.title}
-                category={e.category}
-                dateLabel={e.date}
-                venueTimeLabel={`${e.venue} · ${e.startTime}`}
-                capacity={e.capacity}
-                coverSrc={apiAssetUrl(e.coverUrl) ?? undefined}
-                full={e.full}
-                onOpen={() => navigate({ page: "event", eventId: e.id })}
-              />
-            ))}
-          </div>
-        </section>
-      ) : null}
+      <SemanticRecommendations
+        id="category-heading"
+        title="Events in the same category"
+        badge="Same category"
+        recommendations={categoryQuery.data}
+        limit={3}
+      />
+
+      <SemanticRecommendations
+        id="topics-heading"
+        title="Events with shared topics"
+        badge="Shared topics"
+        recommendations={topicsQuery.data}
+        limit={3}
+      />
     </div>
   );
 }

@@ -95,6 +95,7 @@ func main() {
 		"fuseki": client.Ping,
 	})
 	shttp.RegisterRoutes(router, &shttp.Handlers{
+		Attendance:  shttp.NewAttendanceClient(os.Getenv("REGISTRATION_SERVICE_URL")),
 		SPARQL:      client,
 		Events:      shttp.NewEventClient(os.Getenv("EVENT_SERVICE_URL")),
 		SessionKeys: issuer,

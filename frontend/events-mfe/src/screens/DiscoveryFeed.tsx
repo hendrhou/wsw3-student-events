@@ -1,8 +1,9 @@
+import { SemanticRecommendations } from "./SemanticRecommendations";
 import { useEffect, useMemo, useState } from "react";
 import { useHost } from "@campus-pulse/contracts";
 import { useQuery } from "@tanstack/react-query";
-import { apiAssetUrl, listEvents, getMyRecommendations, type EventSummary } from "@campus-pulse/api";
-import { Badge, Button, EmptyState, EventCard, FilterChip, RecommendationCard, Skeleton } from "@campus-pulse/ui";
+import { apiAssetUrl, listEvents, getMyRecommendations, getAttendanceRecommendations, type EventSummary } from "@campus-pulse/api";
+import { Button, EmptyState, EventCard, FilterChip, Skeleton } from "@campus-pulse/ui";
 
 const PAGE_SIZE = 12;
 const CATEGORIES = ["Workshop", "Talk", "Hackathon", "Fair", "Seminar", "Social"];
@@ -39,6 +40,12 @@ export function DiscoveryFeed() {
   const recsQuery = useQuery({
     queryKey: ["recommendations", "me"],
     queryFn: ({ signal }) => getMyRecommendations(signal),
+    retry: false,
+  });
+
+  const attendanceQuery = useQuery({
+    queryKey: ["recommendations", "me", "attendance"],
+    queryFn: ({ signal }) => getAttendanceRecommendations(signal),
     retry: false,
   });
 
@@ -91,31 +98,19 @@ export function DiscoveryFeed() {
         </div>
       )}
 
-      {recsQuery.data && recsQuery.data.length > 0 ? (
-        <section aria-labelledby="recs-heading">
-          <div style={{ display: "flex", alignItems: "center", gap: "var(--cp-space-2)", marginBottom: "var(--cp-space-4)" }}>
-            <h2 id="recs-heading" className="cp-page__h2">Recommended for you</h2>
-            <Badge type="accent">Matched to you</Badge>
-          </div>
-          <div className="s1-rec-row">
-            {recsQuery.data.slice(0, 5).map((rec) => (
-              <RecommendationCard
-                key={rec.event.id}
-                title={rec.event.title}
-                category={rec.event.category}
-                dateLabel={formatDateLabel(rec.event)}
-                venueTimeLabel={`${rec.event.venue} · ${rec.event.startTime}–${rec.event.endTime}`}
-                capacity={rec.event.capacity}
-                coverSrc={apiAssetUrl(rec.event.coverUrl) ?? undefined}
-                full={rec.event.full}
-                matchReason={rec.matchReason}
-                whyExplanation={rec.explanation}
-                onOpen={() => navigate({ page: "event", eventId: rec.event.id })}
-              />
-            ))}
-          </div>
-        </section>
-      ) : null}
+      <SemanticRecommendations
+        id="recs-heading"
+        title="Recommended for you"
+        badge="Matched to you"
+        recommendations={recsQuery.data}
+      />
+
+      <SemanticRecommendations
+        id="attendance-heading"
+        title="Based on your attendance"
+        badge="Similar to attended events"
+        recommendations={attendanceQuery.data}
+      />
 
       <section aria-labelledby="all-heading">
         <h2 id="all-heading" className="cp-page__h2" style={{ marginBottom: "var(--cp-space-4)" }}>All upcoming events</h2>

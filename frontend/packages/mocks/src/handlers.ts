@@ -31,6 +31,66 @@ export const handlers = [
 
   http.get(stripApi("/api/recommendations/me"), () => HttpResponse.json(recommendations)),
 
+  // CQ2 - Events sharing the same category
+  http.get(stripApi("/api/recommendations/events/:id/category"), ({ params }) => {
+    const source = events.find((e) => e.id === params.id);
+    if (!source) return HttpResponse.json([]);
+
+    return HttpResponse.json(
+      events
+        .filter((e) => e.id !== source.id && e.category === source.category)
+        .map((event) => ({
+          event,
+          matchReason: source.category,
+          explanation: `This event belongs to the same category: ${source.category}.`,
+        }))
+    );
+  }),
+
+  // CQ3 - Shared semantic topics from the seed graph
+  http.get(stripApi("/api/recommendations/events/:id/topics"), ({ params }) => {
+    const topics: Record<string, string[]> = {
+      "evt-sparql": ["Semantic Web", "SPARQL", "Linked Data"],
+      "evt-vc-talk": ["Web 3.0"],
+      "evt-hackathon": ["Linked Data", "Knowledge Graphs"],
+      "evt-rdf-lab": ["RDF", "Knowledge Graphs"],
+    };
+
+    const sourceTopics = topics[String(params.id)] ?? [];
+
+    return HttpResponse.json(
+      events
+        .filter((e) => e.id !== params.id)
+        .flatMap((event) => {
+          const shared = (topics[event.id] ?? [])
+            .filter((topic) => sourceTopics.includes(topic));
+
+          if (!shared.length) return [];
+
+          return [{
+            event,
+            matchReason: shared.join(", "),
+            explanation: shared
+              .map((topic) => `This event shares the topic ${topic}.`)
+              .join(" "),
+          }];
+        })
+    );
+  }),
+
+  // CQ4 - Simulated confirmed attendance at the SPARQL workshop
+  http.get(stripApi("/api/recommendations/me/attendance"), () => {
+    return HttpResponse.json(
+      events
+        .filter((e) => e.id === "evt-rdf-lab" && !e.past)
+        .map((event) => ({
+          event,
+          matchReason: "Same category",
+          explanation: "Similar to Intro to SPARQL Workshop, which you attended. Match: Same category.",
+        }))
+    );
+  }),
+
   http.post(stripApi("/api/events/:id/register"), async ({ params }) => {
     const event = events.find((e) => e.id === params.id);
     if (!event) return HttpResponse.json({ message: "Event not found" }, { status: 404 });
