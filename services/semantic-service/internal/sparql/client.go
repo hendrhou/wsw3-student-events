@@ -4,6 +4,7 @@ package sparql
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -161,4 +162,26 @@ func EnsureDataset(ctx context.Context, fusekiBase, name, user, password string)
 		return fmt.Errorf("create dataset: status %d", resp.StatusCode)
 	}
 	return nil
+}
+
+// LoadOntology loads each ontology revision only once.
+func (c *Client) LoadOntology(ctx context.Context, turtle string) error {
+	digest := sha256.Sum256([]byte(turtle))
+	revision := fmt.Sprintf(
+		"<https://campus-pulse.ufp.pt/ontology/revisions/%x>",
+		digest,
+	)
+
+	marker := revision + " a <https://campus-pulse.ufp.pt/ontology#LoadedRevision> ."
+
+	update := strings.Replace(
+		turtleUpdate(turtle),
+		"INSERT DATA {",
+		"INSERT {\n"+marker,
+		1,
+	)
+
+	update += "\nWHERE { FILTER NOT EXISTS { " + marker + " } }"
+
+	return c.Update(ctx, update)
 }
