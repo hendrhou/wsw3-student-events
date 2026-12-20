@@ -1,4 +1,4 @@
-﻿# Campus Pulse domain ontology (working Turtle version).
+# Campus Pulse domain ontology (working Turtle version).
 # The Protégé-authored OWL deliverable (R6) lands separately and aligns with
 # these classes/properties; this file is what semantic-service loads at boot.
 @prefix cp:   <https://campus-pulse.ufp.pt/ontology#> .

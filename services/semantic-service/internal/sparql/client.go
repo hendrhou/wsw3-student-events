@@ -124,6 +124,7 @@ func (c *Client) Update(ctx context.Context, update string) error {
 // Update does not accept Turtle "@prefix" directives, so they are hoisted and
 // rewritten as SPARQL "PREFIX" declarations before the update body.
 func turtleUpdate(turtle string) string {
+	turtle = strings.TrimPrefix(turtle, "\uFEFF")
 	var prefixes, triples []string
 	for _, line := range strings.Split(turtle, "\n") {
 		trimmed := strings.TrimSpace(line)
