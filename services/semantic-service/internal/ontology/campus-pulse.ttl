@@ -48,7 +48,7 @@ cp:RDF              a cp:Topic ; cp:topicLabel "RDF" .
 @prefix schema: <https://schema.org/> .
 @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
 
-cp:Ontology owl:versionInfo "2026-27, class 06, first version" .
+cp:Ontology owl:versionInfo "2026-27, class 08, OWL reasoning" .
 
 # ---------- Class hierarchy ----------
 cp:Event rdfs:subClassOf schema:Event ;
@@ -170,3 +170,51 @@ cp:attended a owl:ObjectProperty ;
     rdfs:range cp:Event ;
     rdfs:label "attended"@en ;
     rdfs:comment "Links a participant to an event where attendance was confirmed by check-in."@en .
+
+# ---------- OWL reasoning (Class 08) ----------
+
+cp:hostsEvent a owl:ObjectProperty ;
+    owl:inverseOf cp:hostedAt ;
+    rdfs:domain cp:Venue ;
+    rdfs:range cp:Event ;
+    rdfs:label "hosts event"@en ;
+    rdfs:comment "Links a venue to the events it hosts."@en .
+
+# ---------- Transitive topic hierarchy ----------
+
+cp:isSubTopicOf a owl:ObjectProperty, owl:TransitiveProperty ;
+    rdfs:domain cp:Topic ;
+    rdfs:range cp:Topic ;
+    rdfs:label "is subtopic of"@en ;
+    rdfs:comment "Relates a specialised topic to a broader topic through a transitive hierarchy."@en .
+
+cp:SPARQL cp:isSubTopicOf cp:LinkedData .
+cp:LinkedData cp:isSubTopicOf cp:SemanticWeb .
+
+# ---------- OWL class restrictions ----------
+
+cp:Event rdfs:subClassOf [
+    a owl:Restriction ;
+    owl:onProperty cp:hasCategory ;
+    owl:someValuesFrom cp:EventCategory
+] .
+
+cp:WorkshopEvent rdfs:subClassOf [
+    a owl:Restriction ;
+    owl:onProperty cp:hasCategory ;
+    owl:hasValue cp:Workshop
+] .
+
+# ---------- Defined class for automatic classification ----------
+
+cp:WorkshopEvent owl:equivalentClass [
+    a owl:Class ;
+    owl:intersectionOf (
+        cp:Event
+        [
+            a owl:Restriction ;
+            owl:onProperty cp:hasCategory ;
+            owl:hasValue cp:Workshop
+        ]
+    )
+] .

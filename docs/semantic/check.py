@@ -26,7 +26,7 @@ def documented(term):
         for predicate in (RDFS.label, RDFS.comment)
     )
 
-classes = set(ontology.subjects(RDF.type, OWL.Class))
+classes = {c for c in ontology.subjects(RDF.type, OWL.Class) if isinstance(c, URIRef)}
 properties = set(ontology.subjects(RDF.type, OWL.ObjectProperty))
 properties |= set(ontology.subjects(RDF.type, OWL.DatatypeProperty))
 
