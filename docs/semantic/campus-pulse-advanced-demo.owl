@@ -1,0 +1,1089 @@
+<?xml version="1.0"?>
+<rdf:RDF xmlns="https://campus-pulse.ufp.pt/ontology#Ontology#"
+     xml:base="https://campus-pulse.ufp.pt/ontology#Ontology"
+     xmlns:cp="https://campus-pulse.ufp.pt/ontology#"
+     xmlns:wd="http://www.wikidata.org/entity/"
+     xmlns:owl="http://www.w3.org/2002/07/owl#"
+     xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     xmlns:xml="http://www.w3.org/XML/1998/namespace"
+     xmlns:xsd="http://www.w3.org/2001/XMLSchema#"
+     xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"
+     xmlns:skos="http://www.w3.org/2004/02/skos/core#"
+     xmlns:event="https://campus-pulse.ufp.pt/events/"
+     xmlns:venue="https://campus-pulse.ufp.pt/venues/"
+     xmlns:schema="https://schema.org/">
+    <owl:Ontology rdf:about="https://campus-pulse.ufp.pt/ontology#Ontology">
+        <rdfs:comment xml:lang="en">Student events, venues, organisers, registrations and interest topics for semantic recommendations.</rdfs:comment>
+        <rdfs:label xml:lang="en">Campus Pulse Ontology</rdfs:label>
+        <owl:versionInfo>2026-27, advanced OWL reasoning</owl:versionInfo>
+    </owl:Ontology>
+    
+
+
+    <!-- 
+    ///////////////////////////////////////////////////////////////////////////////////////
+    //
+    // Annotation properties
+    //
+    ///////////////////////////////////////////////////////////////////////////////////////
+     -->
+
+    
+
+
+    <!-- http://www.w3.org/2004/02/skos/core#definition -->
+
+    <owl:AnnotationProperty rdf:about="http://www.w3.org/2004/02/skos/core#definition"/>
+    
+
+
+    <!-- http://www.w3.org/2004/02/skos/core#prefLabel -->
+
+    <owl:AnnotationProperty rdf:about="http://www.w3.org/2004/02/skos/core#prefLabel"/>
+    
+
+
+    <!-- 
+    ///////////////////////////////////////////////////////////////////////////////////////
+    //
+    // Datatypes
+    //
+    ///////////////////////////////////////////////////////////////////////////////////////
+     -->
+
+    
+
+
+    <!-- http://www.w3.org/2001/XMLSchema#date -->
+
+    <rdfs:Datatype rdf:about="http://www.w3.org/2001/XMLSchema#date"/>
+    
+
+
+    <!-- 
+    ///////////////////////////////////////////////////////////////////////////////////////
+    //
+    // Object Properties
+    //
+    ///////////////////////////////////////////////////////////////////////////////////////
+     -->
+
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#attended -->
+
+    <owl:ObjectProperty rdf:about="https://campus-pulse.ufp.pt/ontology#attended">
+        <rdfs:domain rdf:resource="https://campus-pulse.ufp.pt/ontology#Participant"/>
+        <rdfs:range rdf:resource="https://campus-pulse.ufp.pt/ontology#Event"/>
+        <rdfs:comment xml:lang="en">Links a participant to an event where attendance was confirmed by check-in.</rdfs:comment>
+        <rdfs:label xml:lang="en">attended</rdfs:label>
+    </owl:ObjectProperty>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#exposedToSkill -->
+
+    <owl:ObjectProperty rdf:about="https://campus-pulse.ufp.pt/ontology#exposedToSkill">
+        <rdfs:domain rdf:resource="https://campus-pulse.ufp.pt/ontology#Participant"/>
+        <rdfs:range rdf:resource="https://campus-pulse.ufp.pt/ontology#Skill"/>
+        <owl:propertyChainAxiom rdf:parseType="Collection">
+            <rdf:Description rdf:about="https://campus-pulse.ufp.pt/ontology#attended"/>
+            <rdf:Description rdf:about="https://campus-pulse.ufp.pt/ontology#teachesSkill"/>
+        </owl:propertyChainAxiom>
+        <rdfs:comment xml:lang="en">Infers exposure to a skill through confirmed event attendance.</rdfs:comment>
+        <rdfs:label xml:lang="en">exposed to skill</rdfs:label>
+    </owl:ObjectProperty>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#hasBroaderTopic -->
+
+    <owl:ObjectProperty rdf:about="https://campus-pulse.ufp.pt/ontology#hasBroaderTopic">
+        <rdfs:domain rdf:resource="https://campus-pulse.ufp.pt/ontology#Event"/>
+        <rdfs:range rdf:resource="https://campus-pulse.ufp.pt/ontology#Topic"/>
+        <owl:propertyChainAxiom rdf:parseType="Collection">
+            <rdf:Description rdf:about="https://campus-pulse.ufp.pt/ontology#hasTopic"/>
+            <rdf:Description rdf:about="https://campus-pulse.ufp.pt/ontology#isSubTopicOf"/>
+        </owl:propertyChainAxiom>
+        <rdfs:comment xml:lang="en">Infers broader topics covered indirectly by an event.</rdfs:comment>
+        <rdfs:label xml:lang="en">has broader topic</rdfs:label>
+    </owl:ObjectProperty>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#hasCategory -->
+
+    <owl:ObjectProperty rdf:about="https://campus-pulse.ufp.pt/ontology#hasCategory">
+        <rdfs:domain rdf:resource="https://campus-pulse.ufp.pt/ontology#Event"/>
+        <rdfs:range rdf:resource="https://campus-pulse.ufp.pt/ontology#EventCategory"/>
+        <rdfs:comment xml:lang="en">Links an event to its classification concept.</rdfs:comment>
+        <rdfs:label xml:lang="en">has category</rdfs:label>
+    </owl:ObjectProperty>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#hasDifficulty -->
+
+    <owl:ObjectProperty rdf:about="https://campus-pulse.ufp.pt/ontology#hasDifficulty">
+        <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#FunctionalProperty"/>
+        <rdfs:domain rdf:resource="https://campus-pulse.ufp.pt/ontology#Event"/>
+        <rdfs:range rdf:resource="https://campus-pulse.ufp.pt/ontology#DifficultyLevel"/>
+        <rdfs:comment xml:lang="en">Identifies the pedagogical difficulty of an event.</rdfs:comment>
+        <rdfs:label xml:lang="en">has difficulty</rdfs:label>
+    </owl:ObjectProperty>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#hasInterest -->
+
+    <owl:ObjectProperty rdf:about="https://campus-pulse.ufp.pt/ontology#hasInterest">
+        <owl:inverseOf rdf:resource="https://campus-pulse.ufp.pt/ontology#interestOf"/>
+        <rdfs:domain rdf:resource="https://campus-pulse.ufp.pt/ontology#Participant"/>
+        <rdfs:range rdf:resource="https://campus-pulse.ufp.pt/ontology#Topic"/>
+        <rdfs:comment xml:lang="en">Links a participant to an interest topic.</rdfs:comment>
+        <rdfs:label xml:lang="en">has interest</rdfs:label>
+    </owl:ObjectProperty>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#hasSkill -->
+
+    <owl:ObjectProperty rdf:about="https://campus-pulse.ufp.pt/ontology#hasSkill">
+        <rdfs:domain rdf:resource="https://campus-pulse.ufp.pt/ontology#Participant"/>
+        <rdfs:range rdf:resource="https://campus-pulse.ufp.pt/ontology#Skill"/>
+        <rdfs:comment xml:lang="en">Identifies a skill known to be possessed by a participant.</rdfs:comment>
+        <rdfs:label xml:lang="en">has skill</rdfs:label>
+    </owl:ObjectProperty>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#hasTopic -->
+
+    <owl:ObjectProperty rdf:about="https://campus-pulse.ufp.pt/ontology#hasTopic">
+        <rdfs:domain rdf:resource="https://campus-pulse.ufp.pt/ontology#Event"/>
+        <rdfs:range rdf:resource="https://campus-pulse.ufp.pt/ontology#Topic"/>
+        <rdfs:comment xml:lang="en">Links an event to a topic it covers.</rdfs:comment>
+        <rdfs:label xml:lang="en">has topic</rdfs:label>
+    </owl:ObjectProperty>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#hostedAt -->
+
+    <owl:ObjectProperty rdf:about="https://campus-pulse.ufp.pt/ontology#hostedAt">
+        <rdfs:subPropertyOf rdf:resource="https://schema.org/location"/>
+        <owl:inverseOf rdf:resource="https://campus-pulse.ufp.pt/ontology#hostsEvent"/>
+        <rdfs:domain rdf:resource="https://campus-pulse.ufp.pt/ontology#Event"/>
+        <rdfs:range rdf:resource="https://campus-pulse.ufp.pt/ontology#Venue"/>
+        <rdfs:comment xml:lang="en">Links an event to its venue.</rdfs:comment>
+        <rdfs:label xml:lang="en">hosted at</rdfs:label>
+    </owl:ObjectProperty>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#hostsEvent -->
+
+    <owl:ObjectProperty rdf:about="https://campus-pulse.ufp.pt/ontology#hostsEvent">
+        <rdfs:domain rdf:resource="https://campus-pulse.ufp.pt/ontology#Venue"/>
+        <rdfs:range rdf:resource="https://campus-pulse.ufp.pt/ontology#Event"/>
+        <rdfs:comment xml:lang="en">Links a venue to the events it hosts.</rdfs:comment>
+        <rdfs:label xml:lang="en">hosts event</rdfs:label>
+    </owl:ObjectProperty>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#interestOf -->
+
+    <owl:ObjectProperty rdf:about="https://campus-pulse.ufp.pt/ontology#interestOf">
+        <rdfs:domain rdf:resource="https://campus-pulse.ufp.pt/ontology#Topic"/>
+        <rdfs:range rdf:resource="https://campus-pulse.ufp.pt/ontology#Participant"/>
+        <rdfs:comment xml:lang="en">Identifies participants interested in a topic.</rdfs:comment>
+        <rdfs:label xml:lang="en">interest of</rdfs:label>
+    </owl:ObjectProperty>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#isSubTopicOf -->
+
+    <owl:ObjectProperty rdf:about="https://campus-pulse.ufp.pt/ontology#isSubTopicOf">
+        <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#TransitiveProperty"/>
+        <rdfs:domain rdf:resource="https://campus-pulse.ufp.pt/ontology#Topic"/>
+        <rdfs:range rdf:resource="https://campus-pulse.ufp.pt/ontology#Topic"/>
+        <rdfs:comment xml:lang="en">Relates a specialised topic to a broader topic through a transitive hierarchy.</rdfs:comment>
+        <rdfs:label xml:lang="en">is subtopic of</rdfs:label>
+    </owl:ObjectProperty>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#matchesInterest -->
+
+    <owl:ObjectProperty rdf:about="https://campus-pulse.ufp.pt/ontology#matchesInterest">
+        <rdfs:domain rdf:resource="https://campus-pulse.ufp.pt/ontology#Event"/>
+        <rdfs:range rdf:resource="https://campus-pulse.ufp.pt/ontology#Participant"/>
+        <owl:propertyChainAxiom rdf:parseType="Collection">
+            <rdf:Description rdf:about="https://campus-pulse.ufp.pt/ontology#hasBroaderTopic"/>
+            <rdf:Description rdf:about="https://campus-pulse.ufp.pt/ontology#interestOf"/>
+        </owl:propertyChainAxiom>
+        <owl:propertyChainAxiom rdf:parseType="Collection">
+            <rdf:Description rdf:about="https://campus-pulse.ufp.pt/ontology#hasTopic"/>
+            <rdf:Description rdf:about="https://campus-pulse.ufp.pt/ontology#interestOf"/>
+        </owl:propertyChainAxiom>
+        <rdfs:comment xml:lang="en">Relates events to participants through direct or broader topic interests.</rdfs:comment>
+        <rdfs:label xml:lang="en">matches interest</rdfs:label>
+    </owl:ObjectProperty>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#organizedBy -->
+
+    <owl:ObjectProperty rdf:about="https://campus-pulse.ufp.pt/ontology#organizedBy">
+        <rdfs:domain rdf:resource="https://campus-pulse.ufp.pt/ontology#Event"/>
+        <rdfs:range rdf:resource="https://campus-pulse.ufp.pt/ontology#Organiser"/>
+        <rdfs:comment xml:lang="en">Links an event to its organiser.</rdfs:comment>
+        <rdfs:label xml:lang="en">organized by</rdfs:label>
+    </owl:ObjectProperty>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#registeredBy -->
+
+    <owl:ObjectProperty rdf:about="https://campus-pulse.ufp.pt/ontology#registeredBy">
+        <rdfs:domain rdf:resource="https://campus-pulse.ufp.pt/ontology#Registration"/>
+        <rdfs:range rdf:resource="https://campus-pulse.ufp.pt/ontology#Participant"/>
+        <rdfs:comment xml:lang="en">Identifies the participant associated with a registration.</rdfs:comment>
+        <rdfs:label xml:lang="en">registered by</rdfs:label>
+    </owl:ObjectProperty>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#registeredFor -->
+
+    <owl:ObjectProperty rdf:about="https://campus-pulse.ufp.pt/ontology#registeredFor">
+        <rdfs:domain rdf:resource="https://campus-pulse.ufp.pt/ontology#Registration"/>
+        <rdfs:range rdf:resource="https://campus-pulse.ufp.pt/ontology#Event"/>
+        <rdfs:comment xml:lang="en">Identifies the event associated with a registration.</rdfs:comment>
+        <rdfs:label xml:lang="en">registered for</rdfs:label>
+    </owl:ObjectProperty>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#requiresIndirectSkill -->
+
+    <owl:ObjectProperty rdf:about="https://campus-pulse.ufp.pt/ontology#requiresIndirectSkill">
+        <rdfs:domain rdf:resource="https://campus-pulse.ufp.pt/ontology#Event"/>
+        <rdfs:range rdf:resource="https://campus-pulse.ufp.pt/ontology#Skill"/>
+        <owl:propertyChainAxiom rdf:parseType="Collection">
+            <rdf:Description rdf:about="https://campus-pulse.ufp.pt/ontology#requiresSkill"/>
+            <rdf:Description rdf:about="https://campus-pulse.ufp.pt/ontology#requiresPriorSkill"/>
+        </owl:propertyChainAxiom>
+        <rdfs:comment xml:lang="en">Infers indirect prerequisites of an event.</rdfs:comment>
+        <rdfs:label xml:lang="en">requires indirect skill</rdfs:label>
+    </owl:ObjectProperty>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#requiresPriorSkill -->
+
+    <owl:ObjectProperty rdf:about="https://campus-pulse.ufp.pt/ontology#requiresPriorSkill">
+        <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#TransitiveProperty"/>
+        <rdfs:domain rdf:resource="https://campus-pulse.ufp.pt/ontology#Skill"/>
+        <rdfs:range rdf:resource="https://campus-pulse.ufp.pt/ontology#Skill"/>
+        <rdfs:comment xml:lang="en">Relates a skill to another skill needed beforehand.</rdfs:comment>
+        <rdfs:label xml:lang="en">requires prior skill</rdfs:label>
+    </owl:ObjectProperty>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#requiresSkill -->
+
+    <owl:ObjectProperty rdf:about="https://campus-pulse.ufp.pt/ontology#requiresSkill">
+        <rdfs:domain rdf:resource="https://campus-pulse.ufp.pt/ontology#Event"/>
+        <rdfs:range rdf:resource="https://campus-pulse.ufp.pt/ontology#Skill"/>
+        <rdfs:comment xml:lang="en">Identifies a prerequisite skill for an event.</rdfs:comment>
+        <rdfs:label xml:lang="en">requires skill</rdfs:label>
+    </owl:ObjectProperty>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#teachesSkill -->
+
+    <owl:ObjectProperty rdf:about="https://campus-pulse.ufp.pt/ontology#teachesSkill">
+        <rdfs:domain rdf:resource="https://campus-pulse.ufp.pt/ontology#Event"/>
+        <rdfs:range rdf:resource="https://campus-pulse.ufp.pt/ontology#Skill"/>
+        <rdfs:comment xml:lang="en">Identifies a skill addressed by an event.</rdfs:comment>
+        <rdfs:label xml:lang="en">teaches skill</rdfs:label>
+    </owl:ObjectProperty>
+    
+
+
+    <!-- https://schema.org/location -->
+
+    <owl:ObjectProperty rdf:about="https://schema.org/location"/>
+    
+
+
+    <!-- 
+    ///////////////////////////////////////////////////////////////////////////////////////
+    //
+    // Data properties
+    //
+    ///////////////////////////////////////////////////////////////////////////////////////
+     -->
+
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#eventCategory -->
+
+    <owl:DatatypeProperty rdf:about="https://campus-pulse.ufp.pt/ontology#eventCategory">
+        <rdfs:domain rdf:resource="https://campus-pulse.ufp.pt/ontology#Event"/>
+        <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+        <rdfs:comment xml:lang="en">The textual category of an event.</rdfs:comment>
+        <rdfs:label xml:lang="en">event category</rdfs:label>
+    </owl:DatatypeProperty>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#eventDate -->
+
+    <owl:DatatypeProperty rdf:about="https://campus-pulse.ufp.pt/ontology#eventDate">
+        <rdfs:domain rdf:resource="https://campus-pulse.ufp.pt/ontology#Event"/>
+        <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#date"/>
+        <rdfs:comment xml:lang="en">The calendar date of an event.</rdfs:comment>
+        <rdfs:label xml:lang="en">event date</rdfs:label>
+    </owl:DatatypeProperty>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#eventTitle -->
+
+    <owl:DatatypeProperty rdf:about="https://campus-pulse.ufp.pt/ontology#eventTitle">
+        <rdfs:subPropertyOf rdf:resource="https://schema.org/name"/>
+        <rdfs:domain rdf:resource="https://campus-pulse.ufp.pt/ontology#Event"/>
+        <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+        <rdfs:comment xml:lang="en">The title of an event.</rdfs:comment>
+        <rdfs:label xml:lang="en">event title</rdfs:label>
+    </owl:DatatypeProperty>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#topicLabel -->
+
+    <owl:DatatypeProperty rdf:about="https://campus-pulse.ufp.pt/ontology#topicLabel">
+        <rdfs:domain rdf:resource="https://campus-pulse.ufp.pt/ontology#Topic"/>
+        <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+        <rdfs:comment xml:lang="en">The human-readable name of a topic.</rdfs:comment>
+        <rdfs:label xml:lang="en">topic label</rdfs:label>
+    </owl:DatatypeProperty>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#userName -->
+
+    <owl:DatatypeProperty rdf:about="https://campus-pulse.ufp.pt/ontology#userName">
+        <rdfs:domain rdf:resource="https://campus-pulse.ufp.pt/ontology#Participant"/>
+        <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+        <rdfs:comment xml:lang="en">The display name of a participant.</rdfs:comment>
+        <rdfs:label xml:lang="en">user name</rdfs:label>
+    </owl:DatatypeProperty>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#venueName -->
+
+    <owl:DatatypeProperty rdf:about="https://campus-pulse.ufp.pt/ontology#venueName">
+        <rdfs:domain rdf:resource="https://campus-pulse.ufp.pt/ontology#Event"/>
+        <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+        <rdfs:comment xml:lang="en">The textual venue name associated with an event.</rdfs:comment>
+        <rdfs:label xml:lang="en">venue name</rdfs:label>
+    </owl:DatatypeProperty>
+    
+
+
+    <!-- https://schema.org/name -->
+
+    <owl:DatatypeProperty rdf:about="https://schema.org/name"/>
+    
+
+
+    <!-- 
+    ///////////////////////////////////////////////////////////////////////////////////////
+    //
+    // Classes
+    //
+    ///////////////////////////////////////////////////////////////////////////////////////
+     -->
+
+    
+
+
+    <!-- http://www.w3.org/2004/02/skos/core#Concept -->
+
+    <owl:Class rdf:about="http://www.w3.org/2004/02/skos/core#Concept"/>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#AdvancedEvent -->
+
+    <owl:Class rdf:about="https://campus-pulse.ufp.pt/ontology#AdvancedEvent">
+        <owl:equivalentClass>
+            <owl:Class>
+                <owl:intersectionOf rdf:parseType="Collection">
+                    <rdf:Description rdf:about="https://campus-pulse.ufp.pt/ontology#Event"/>
+                    <owl:Restriction>
+                        <owl:onProperty rdf:resource="https://campus-pulse.ufp.pt/ontology#hasDifficulty"/>
+                        <owl:hasValue rdf:resource="https://campus-pulse.ufp.pt/ontology#Advanced"/>
+                    </owl:Restriction>
+                </owl:intersectionOf>
+            </owl:Class>
+        </owl:equivalentClass>
+        <rdfs:subClassOf rdf:resource="https://campus-pulse.ufp.pt/ontology#Event"/>
+        <owl:disjointWith rdf:resource="https://campus-pulse.ufp.pt/ontology#BeginnerEvent"/>
+        <owl:disjointWith rdf:resource="https://campus-pulse.ufp.pt/ontology#IntermediateEvent"/>
+        <rdfs:comment xml:lang="en">An event classified at advanced difficulty.</rdfs:comment>
+        <rdfs:label xml:lang="en">Advanced event</rdfs:label>
+    </owl:Class>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#BeginnerEvent -->
+
+    <owl:Class rdf:about="https://campus-pulse.ufp.pt/ontology#BeginnerEvent">
+        <owl:equivalentClass>
+            <owl:Class>
+                <owl:intersectionOf rdf:parseType="Collection">
+                    <rdf:Description rdf:about="https://campus-pulse.ufp.pt/ontology#Event"/>
+                    <owl:Restriction>
+                        <owl:onProperty rdf:resource="https://campus-pulse.ufp.pt/ontology#hasDifficulty"/>
+                        <owl:hasValue rdf:resource="https://campus-pulse.ufp.pt/ontology#Beginner"/>
+                    </owl:Restriction>
+                </owl:intersectionOf>
+            </owl:Class>
+        </owl:equivalentClass>
+        <rdfs:subClassOf rdf:resource="https://campus-pulse.ufp.pt/ontology#Event"/>
+        <owl:disjointWith rdf:resource="https://campus-pulse.ufp.pt/ontology#IntermediateEvent"/>
+        <rdfs:comment xml:lang="en">An event classified at beginner difficulty.</rdfs:comment>
+        <rdfs:label xml:lang="en">Beginner event</rdfs:label>
+    </owl:Class>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#DifficultyLevel -->
+
+    <owl:Class rdf:about="https://campus-pulse.ufp.pt/ontology#DifficultyLevel">
+        <owl:equivalentClass>
+            <owl:Class>
+                <owl:oneOf rdf:parseType="Collection">
+                    <rdf:Description rdf:about="https://campus-pulse.ufp.pt/ontology#Advanced"/>
+                    <rdf:Description rdf:about="https://campus-pulse.ufp.pt/ontology#Beginner"/>
+                    <rdf:Description rdf:about="https://campus-pulse.ufp.pt/ontology#Intermediate"/>
+                </owl:oneOf>
+            </owl:Class>
+        </owl:equivalentClass>
+        <rdfs:comment xml:lang="en">The pedagogical difficulty of an event.</rdfs:comment>
+        <rdfs:label xml:lang="en">Difficulty level</rdfs:label>
+    </owl:Class>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#Event -->
+
+    <owl:Class rdf:about="https://campus-pulse.ufp.pt/ontology#Event">
+        <rdfs:subClassOf rdf:resource="https://schema.org/Event"/>
+        <rdfs:subClassOf>
+            <owl:Restriction>
+                <owl:onProperty rdf:resource="https://campus-pulse.ufp.pt/ontology#hasCategory"/>
+                <owl:someValuesFrom rdf:resource="https://campus-pulse.ufp.pt/ontology#EventCategory"/>
+            </owl:Restriction>
+        </rdfs:subClassOf>
+        <rdfs:subClassOf>
+            <owl:Restriction>
+                <owl:onProperty rdf:resource="https://campus-pulse.ufp.pt/ontology#requiresSkill"/>
+                <owl:allValuesFrom rdf:resource="https://campus-pulse.ufp.pt/ontology#Skill"/>
+            </owl:Restriction>
+        </rdfs:subClassOf>
+        <rdfs:comment xml:lang="en">An academic or student event.</rdfs:comment>
+        <rdfs:label xml:lang="en">Event</rdfs:label>
+    </owl:Class>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#EventCategory -->
+
+    <owl:Class rdf:about="https://campus-pulse.ufp.pt/ontology#EventCategory">
+        <rdfs:subClassOf rdf:resource="http://www.w3.org/2004/02/skos/core#Concept"/>
+        <rdfs:comment xml:lang="en">A concept used to classify campus events.</rdfs:comment>
+        <rdfs:label xml:lang="en">Event category</rdfs:label>
+    </owl:Class>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#IntermediateEvent -->
+
+    <owl:Class rdf:about="https://campus-pulse.ufp.pt/ontology#IntermediateEvent">
+        <owl:equivalentClass>
+            <owl:Class>
+                <owl:intersectionOf rdf:parseType="Collection">
+                    <rdf:Description rdf:about="https://campus-pulse.ufp.pt/ontology#Event"/>
+                    <owl:Restriction>
+                        <owl:onProperty rdf:resource="https://campus-pulse.ufp.pt/ontology#hasDifficulty"/>
+                        <owl:hasValue rdf:resource="https://campus-pulse.ufp.pt/ontology#Intermediate"/>
+                    </owl:Restriction>
+                </owl:intersectionOf>
+            </owl:Class>
+        </owl:equivalentClass>
+        <rdfs:subClassOf rdf:resource="https://campus-pulse.ufp.pt/ontology#Event"/>
+        <rdfs:comment xml:lang="en">An event classified at intermediate difficulty.</rdfs:comment>
+        <rdfs:label xml:lang="en">Intermediate event</rdfs:label>
+    </owl:Class>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#Organiser -->
+
+    <owl:Class rdf:about="https://campus-pulse.ufp.pt/ontology#Organiser">
+        <rdfs:comment xml:lang="en">An agent responsible for organising events.</rdfs:comment>
+        <rdfs:label xml:lang="en">Organiser</rdfs:label>
+    </owl:Class>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#Participant -->
+
+    <owl:Class rdf:about="https://campus-pulse.ufp.pt/ontology#Participant">
+        <rdfs:subClassOf rdf:resource="https://schema.org/Person"/>
+        <rdfs:comment xml:lang="en">A person participating in campus events.</rdfs:comment>
+        <rdfs:label xml:lang="en">Participant</rdfs:label>
+    </owl:Class>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#Registration -->
+
+    <owl:Class rdf:about="https://campus-pulse.ufp.pt/ontology#Registration">
+        <rdfs:subClassOf>
+            <owl:Restriction>
+                <owl:onProperty rdf:resource="https://campus-pulse.ufp.pt/ontology#registeredBy"/>
+                <owl:qualifiedCardinality rdf:datatype="http://www.w3.org/2001/XMLSchema#nonNegativeInteger">1</owl:qualifiedCardinality>
+                <owl:onClass rdf:resource="https://campus-pulse.ufp.pt/ontology#Participant"/>
+            </owl:Restriction>
+        </rdfs:subClassOf>
+        <rdfs:subClassOf>
+            <owl:Restriction>
+                <owl:onProperty rdf:resource="https://campus-pulse.ufp.pt/ontology#registeredFor"/>
+                <owl:qualifiedCardinality rdf:datatype="http://www.w3.org/2001/XMLSchema#nonNegativeInteger">1</owl:qualifiedCardinality>
+                <owl:onClass rdf:resource="https://campus-pulse.ufp.pt/ontology#Event"/>
+            </owl:Restriction>
+        </rdfs:subClassOf>
+        <rdfs:comment xml:lang="en">A record linking a participant to an event.</rdfs:comment>
+        <rdfs:label xml:lang="en">Registration</rdfs:label>
+    </owl:Class>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#SemanticWebSkill -->
+
+    <owl:Class rdf:about="https://campus-pulse.ufp.pt/ontology#SemanticWebSkill">
+        <rdfs:subClassOf rdf:resource="https://campus-pulse.ufp.pt/ontology#TechnicalSkill"/>
+        <rdfs:comment xml:lang="en">A technical capability related to Semantic Web technologies.</rdfs:comment>
+        <rdfs:label xml:lang="en">Semantic Web skill</rdfs:label>
+    </owl:Class>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#Skill -->
+
+    <owl:Class rdf:about="https://campus-pulse.ufp.pt/ontology#Skill">
+        <owl:disjointWith rdf:resource="https://campus-pulse.ufp.pt/ontology#Topic"/>
+        <rdfs:comment xml:lang="en">A capability that a participant can develop through learning or practice.</rdfs:comment>
+        <rdfs:label xml:lang="en">Skill</rdfs:label>
+    </owl:Class>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#SoftSkill -->
+
+    <owl:Class rdf:about="https://campus-pulse.ufp.pt/ontology#SoftSkill">
+        <rdfs:subClassOf rdf:resource="https://campus-pulse.ufp.pt/ontology#Skill"/>
+        <owl:disjointWith rdf:resource="https://campus-pulse.ufp.pt/ontology#TechnicalSkill"/>
+        <rdfs:comment xml:lang="en">An interpersonal or transferable capability.</rdfs:comment>
+        <rdfs:label xml:lang="en">Soft skill</rdfs:label>
+    </owl:Class>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#TechnicalLearningEvent -->
+
+    <owl:Class rdf:about="https://campus-pulse.ufp.pt/ontology#TechnicalLearningEvent">
+        <owl:equivalentClass>
+            <owl:Class>
+                <owl:intersectionOf rdf:parseType="Collection">
+                    <rdf:Description rdf:about="https://campus-pulse.ufp.pt/ontology#Event"/>
+                    <owl:Restriction>
+                        <owl:onProperty rdf:resource="https://campus-pulse.ufp.pt/ontology#teachesSkill"/>
+                        <owl:someValuesFrom rdf:resource="https://campus-pulse.ufp.pt/ontology#TechnicalSkill"/>
+                    </owl:Restriction>
+                </owl:intersectionOf>
+            </owl:Class>
+        </owl:equivalentClass>
+        <rdfs:subClassOf rdf:resource="https://campus-pulse.ufp.pt/ontology#Event"/>
+        <rdfs:comment xml:lang="en">An event teaching at least one technical skill.</rdfs:comment>
+        <rdfs:label xml:lang="en">Technical learning event</rdfs:label>
+    </owl:Class>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#TechnicalSkill -->
+
+    <owl:Class rdf:about="https://campus-pulse.ufp.pt/ontology#TechnicalSkill">
+        <rdfs:subClassOf rdf:resource="https://campus-pulse.ufp.pt/ontology#Skill"/>
+        <rdfs:comment xml:lang="en">A capability related to technical knowledge and practice.</rdfs:comment>
+        <rdfs:label xml:lang="en">Technical skill</rdfs:label>
+    </owl:Class>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#Topic -->
+
+    <owl:Class rdf:about="https://campus-pulse.ufp.pt/ontology#Topic">
+        <rdfs:subClassOf rdf:resource="http://www.w3.org/2004/02/skos/core#Concept"/>
+        <rdfs:comment xml:lang="en">Interest concept. Student interests and event tags both point at Topics — that shared vocabulary is what makes the recommendation SPARQL trivially explainable.</rdfs:comment>
+        <rdfs:label xml:lang="en">Topic</rdfs:label>
+    </owl:Class>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#Venue -->
+
+    <owl:Class rdf:about="https://campus-pulse.ufp.pt/ontology#Venue">
+        <rdfs:subClassOf rdf:resource="https://schema.org/Place"/>
+        <rdfs:comment xml:lang="en">A physical location hosting events.</rdfs:comment>
+        <rdfs:label xml:lang="en">Venue</rdfs:label>
+    </owl:Class>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#WorkshopEvent -->
+
+    <owl:Class rdf:about="https://campus-pulse.ufp.pt/ontology#WorkshopEvent">
+        <owl:equivalentClass>
+            <owl:Class>
+                <owl:intersectionOf rdf:parseType="Collection">
+                    <rdf:Description rdf:about="https://campus-pulse.ufp.pt/ontology#Event"/>
+                    <owl:Restriction>
+                        <owl:onProperty rdf:resource="https://campus-pulse.ufp.pt/ontology#hasCategory"/>
+                        <owl:hasValue rdf:resource="https://campus-pulse.ufp.pt/ontology#Workshop"/>
+                    </owl:Restriction>
+                </owl:intersectionOf>
+            </owl:Class>
+        </owl:equivalentClass>
+        <rdfs:subClassOf rdf:resource="https://campus-pulse.ufp.pt/ontology#Event"/>
+        <rdfs:subClassOf>
+            <owl:Restriction>
+                <owl:onProperty rdf:resource="https://campus-pulse.ufp.pt/ontology#hasCategory"/>
+                <owl:hasValue rdf:resource="https://campus-pulse.ufp.pt/ontology#Workshop"/>
+            </owl:Restriction>
+        </rdfs:subClassOf>
+        <rdfs:comment xml:lang="en">An event organised as a practical learning session.</rdfs:comment>
+        <rdfs:label xml:lang="en">Workshop event</rdfs:label>
+    </owl:Class>
+    
+
+
+    <!-- https://schema.org/Event -->
+
+    <owl:Class rdf:about="https://schema.org/Event"/>
+    
+
+
+    <!-- https://schema.org/Person -->
+
+    <owl:Class rdf:about="https://schema.org/Person"/>
+    
+
+
+    <!-- https://schema.org/Place -->
+
+    <owl:Class rdf:about="https://schema.org/Place"/>
+    
+
+
+    <!-- 
+    ///////////////////////////////////////////////////////////////////////////////////////
+    //
+    // Individuals
+    //
+    ///////////////////////////////////////////////////////////////////////////////////////
+     -->
+
+    
+
+
+    <!-- http://www.wikidata.org/entity/Q54872 -->
+
+    <owl:NamedIndividual rdf:about="http://www.wikidata.org/entity/Q54872">
+        <owl:sameAs rdf:resource="https://campus-pulse.ufp.pt/ontology#RDF"/>
+    </owl:NamedIndividual>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#RDF -->
+
+    <owl:NamedIndividual rdf:about="https://campus-pulse.ufp.pt/ontology#RDF"/>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/events/evt-hackathon -->
+
+    <owl:NamedIndividual rdf:about="https://campus-pulse.ufp.pt/events/evt-hackathon">
+        <rdf:type rdf:resource="https://campus-pulse.ufp.pt/ontology#Event"/>
+        <cp:hasCategory rdf:resource="https://campus-pulse.ufp.pt/ontology#Hackathon"/>
+        <cp:hasDifficulty rdf:resource="https://campus-pulse.ufp.pt/ontology#Advanced"/>
+        <cp:hasTopic rdf:resource="https://campus-pulse.ufp.pt/ontology#KnowledgeGraphs"/>
+        <cp:hasTopic rdf:resource="https://campus-pulse.ufp.pt/ontology#LinkedData"/>
+        <cp:hostedAt rdf:resource="https://campus-pulse.ufp.pt/venues/main-hall"/>
+        <cp:teachesSkill rdf:resource="https://campus-pulse.ufp.pt/ontology#Communication"/>
+        <cp:teachesSkill rdf:resource="https://campus-pulse.ufp.pt/ontology#Teamwork"/>
+        <cp:eventCategory>Hackathon</cp:eventCategory>
+        <cp:eventDate rdf:datatype="http://www.w3.org/2001/XMLSchema#date">2026-11-07</cp:eventDate>
+        <cp:eventTitle>UFP Hackathon 2026</cp:eventTitle>
+        <cp:venueName>Main Hall</cp:venueName>
+    </owl:NamedIndividual>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/events/evt-rdf-lab -->
+
+    <owl:NamedIndividual rdf:about="https://campus-pulse.ufp.pt/events/evt-rdf-lab">
+        <rdf:type rdf:resource="https://campus-pulse.ufp.pt/ontology#Event"/>
+        <rdf:type rdf:resource="https://campus-pulse.ufp.pt/ontology#WorkshopEvent"/>
+        <cp:hasCategory rdf:resource="https://campus-pulse.ufp.pt/ontology#Workshop"/>
+        <cp:hasDifficulty rdf:resource="https://campus-pulse.ufp.pt/ontology#Beginner"/>
+        <cp:hasTopic rdf:resource="https://campus-pulse.ufp.pt/ontology#KnowledgeGraphs"/>
+        <cp:hasTopic rdf:resource="https://campus-pulse.ufp.pt/ontology#RDF"/>
+        <cp:hostedAt rdf:resource="https://campus-pulse.ufp.pt/venues/lab-3"/>
+        <cp:teachesSkill rdf:resource="https://campus-pulse.ufp.pt/ontology#OntologyDesign"/>
+        <cp:teachesSkill rdf:resource="https://campus-pulse.ufp.pt/ontology#RDFModelling"/>
+        <cp:eventCategory>Workshop</cp:eventCategory>
+        <cp:eventDate rdf:datatype="http://www.w3.org/2001/XMLSchema#date">2026-11-26</cp:eventDate>
+        <cp:eventTitle>RDF Knowledge Graphs Lab</cp:eventTitle>
+        <cp:venueName>Lab 3</cp:venueName>
+    </owl:NamedIndividual>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/events/evt-sparql -->
+
+    <owl:NamedIndividual rdf:about="https://campus-pulse.ufp.pt/events/evt-sparql">
+        <rdf:type rdf:resource="https://campus-pulse.ufp.pt/ontology#Event"/>
+        <rdf:type rdf:resource="https://campus-pulse.ufp.pt/ontology#WorkshopEvent"/>
+        <cp:hasCategory rdf:resource="https://campus-pulse.ufp.pt/ontology#Workshop"/>
+        <cp:hasDifficulty rdf:resource="https://campus-pulse.ufp.pt/ontology#Intermediate"/>
+        <cp:hasTopic rdf:resource="https://campus-pulse.ufp.pt/ontology#LinkedData"/>
+        <cp:hasTopic rdf:resource="https://campus-pulse.ufp.pt/ontology#SPARQL"/>
+        <cp:hasTopic rdf:resource="https://campus-pulse.ufp.pt/ontology#SemanticWeb"/>
+        <cp:hostedAt rdf:resource="https://campus-pulse.ufp.pt/venues/building-d-room-2-14"/>
+        <cp:requiresSkill rdf:resource="https://campus-pulse.ufp.pt/ontology#RDFModelling"/>
+        <cp:teachesSkill rdf:resource="https://campus-pulse.ufp.pt/ontology#SPARQLQuerying"/>
+        <cp:eventCategory>Workshop</cp:eventCategory>
+        <cp:eventDate rdf:datatype="http://www.w3.org/2001/XMLSchema#date">2026-10-24</cp:eventDate>
+        <cp:eventTitle>Intro to SPARQL Workshop</cp:eventTitle>
+        <cp:venueName>Building D, Room 2.14</cp:venueName>
+    </owl:NamedIndividual>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/events/evt-vc-talk -->
+
+    <owl:NamedIndividual rdf:about="https://campus-pulse.ufp.pt/events/evt-vc-talk">
+        <rdf:type rdf:resource="https://campus-pulse.ufp.pt/ontology#Event"/>
+        <cp:hasCategory rdf:resource="https://campus-pulse.ufp.pt/ontology#Talk"/>
+        <cp:hasDifficulty rdf:resource="https://campus-pulse.ufp.pt/ontology#Beginner"/>
+        <cp:hasTopic rdf:resource="https://campus-pulse.ufp.pt/ontology#Web3"/>
+        <cp:hostedAt rdf:resource="https://campus-pulse.ufp.pt/venues/auditorium-a"/>
+        <cp:eventCategory>Talk</cp:eventCategory>
+        <cp:eventDate rdf:datatype="http://www.w3.org/2001/XMLSchema#date">2026-10-28</cp:eventDate>
+        <cp:eventTitle>Web 3.0: Verifiable Credentials Talk</cp:eventTitle>
+        <cp:venueName>Auditorium A</cp:venueName>
+    </owl:NamedIndividual>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/events/test-advanced-ontology -->
+
+    <owl:NamedIndividual rdf:about="https://campus-pulse.ufp.pt/events/test-advanced-ontology">
+        <rdf:type rdf:resource="https://campus-pulse.ufp.pt/ontology#Event"/>
+        <cp:hasDifficulty rdf:resource="https://campus-pulse.ufp.pt/ontology#Advanced"/>
+        <cp:requiresSkill rdf:resource="https://campus-pulse.ufp.pt/ontology#OntologyDesign"/>
+    </owl:NamedIndividual>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#Advanced -->
+
+    <owl:NamedIndividual rdf:about="https://campus-pulse.ufp.pt/ontology#Advanced">
+        <rdf:type rdf:resource="https://campus-pulse.ufp.pt/ontology#DifficultyLevel"/>
+        <rdfs:label xml:lang="en">Advanced</rdfs:label>
+    </owl:NamedIndividual>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#Beginner -->
+
+    <owl:NamedIndividual rdf:about="https://campus-pulse.ufp.pt/ontology#Beginner">
+        <rdf:type rdf:resource="https://campus-pulse.ufp.pt/ontology#DifficultyLevel"/>
+        <rdfs:label xml:lang="en">Beginner</rdfs:label>
+    </owl:NamedIndividual>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#Communication -->
+
+    <owl:NamedIndividual rdf:about="https://campus-pulse.ufp.pt/ontology#Communication">
+        <rdf:type rdf:resource="https://campus-pulse.ufp.pt/ontology#SoftSkill"/>
+        <rdfs:label xml:lang="en">Communication</rdfs:label>
+    </owl:NamedIndividual>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#Fair -->
+
+    <owl:NamedIndividual rdf:about="https://campus-pulse.ufp.pt/ontology#Fair">
+        <rdf:type rdf:resource="https://campus-pulse.ufp.pt/ontology#EventCategory"/>
+        <skos:definition xml:lang="en">An exhibition bringing together organisations or participants.</skos:definition>
+        <skos:prefLabel xml:lang="en">Fair</skos:prefLabel>
+    </owl:NamedIndividual>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#Hackathon -->
+
+    <owl:NamedIndividual rdf:about="https://campus-pulse.ufp.pt/ontology#Hackathon">
+        <rdf:type rdf:resource="https://campus-pulse.ufp.pt/ontology#EventCategory"/>
+        <skos:definition xml:lang="en">A collaborative event focused on building solutions.</skos:definition>
+        <skos:prefLabel xml:lang="en">Hackathon</skos:prefLabel>
+    </owl:NamedIndividual>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#Intermediate -->
+
+    <owl:NamedIndividual rdf:about="https://campus-pulse.ufp.pt/ontology#Intermediate">
+        <rdf:type rdf:resource="https://campus-pulse.ufp.pt/ontology#DifficultyLevel"/>
+        <rdfs:label xml:lang="en">Intermediate</rdfs:label>
+    </owl:NamedIndividual>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#KnowledgeGraphs -->
+
+    <owl:NamedIndividual rdf:about="https://campus-pulse.ufp.pt/ontology#KnowledgeGraphs">
+        <rdf:type rdf:resource="https://campus-pulse.ufp.pt/ontology#Topic"/>
+        <cp:topicLabel>Knowledge Graphs</cp:topicLabel>
+        <skos:prefLabel xml:lang="en">Knowledge Graphs</skos:prefLabel>
+    </owl:NamedIndividual>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#LinkedData -->
+
+    <owl:NamedIndividual rdf:about="https://campus-pulse.ufp.pt/ontology#LinkedData">
+        <rdf:type rdf:resource="https://campus-pulse.ufp.pt/ontology#Topic"/>
+        <cp:isSubTopicOf rdf:resource="https://campus-pulse.ufp.pt/ontology#SemanticWeb"/>
+        <cp:topicLabel>Linked Data</cp:topicLabel>
+        <skos:prefLabel xml:lang="en">Linked Data</skos:prefLabel>
+    </owl:NamedIndividual>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#OntologyDesign -->
+
+    <owl:NamedIndividual rdf:about="https://campus-pulse.ufp.pt/ontology#OntologyDesign">
+        <rdf:type rdf:resource="https://campus-pulse.ufp.pt/ontology#SemanticWebSkill"/>
+        <cp:requiresPriorSkill rdf:resource="https://campus-pulse.ufp.pt/ontology#SPARQLQuerying"/>
+        <rdfs:label xml:lang="en">Ontology design</rdfs:label>
+    </owl:NamedIndividual>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#RDF -->
+
+    <owl:NamedIndividual rdf:about="https://campus-pulse.ufp.pt/ontology#RDF">
+        <rdf:type rdf:resource="https://campus-pulse.ufp.pt/ontology#Topic"/>
+        <cp:topicLabel>RDF</cp:topicLabel>
+        <skos:prefLabel xml:lang="en">Resource Description Framework</skos:prefLabel>
+    </owl:NamedIndividual>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#RDFModelling -->
+
+    <owl:NamedIndividual rdf:about="https://campus-pulse.ufp.pt/ontology#RDFModelling">
+        <rdf:type rdf:resource="https://campus-pulse.ufp.pt/ontology#SemanticWebSkill"/>
+        <rdfs:label xml:lang="en">RDF modelling</rdfs:label>
+    </owl:NamedIndividual>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#SPARQL -->
+
+    <owl:NamedIndividual rdf:about="https://campus-pulse.ufp.pt/ontology#SPARQL">
+        <rdf:type rdf:resource="https://campus-pulse.ufp.pt/ontology#Topic"/>
+        <cp:isSubTopicOf rdf:resource="https://campus-pulse.ufp.pt/ontology#LinkedData"/>
+        <cp:topicLabel>SPARQL</cp:topicLabel>
+        <skos:prefLabel xml:lang="en">SPARQL Protocol and RDF Query Language</skos:prefLabel>
+    </owl:NamedIndividual>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#SPARQLQuerying -->
+
+    <owl:NamedIndividual rdf:about="https://campus-pulse.ufp.pt/ontology#SPARQLQuerying">
+        <rdf:type rdf:resource="https://campus-pulse.ufp.pt/ontology#SemanticWebSkill"/>
+        <cp:requiresPriorSkill rdf:resource="https://campus-pulse.ufp.pt/ontology#RDFModelling"/>
+        <rdfs:label xml:lang="en">SPARQL querying</rdfs:label>
+    </owl:NamedIndividual>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#SemanticWeb -->
+
+    <owl:NamedIndividual rdf:about="https://campus-pulse.ufp.pt/ontology#SemanticWeb">
+        <rdf:type rdf:resource="https://campus-pulse.ufp.pt/ontology#Topic"/>
+        <cp:topicLabel>Semantic Web</cp:topicLabel>
+        <skos:prefLabel xml:lang="en">Semantic Web</skos:prefLabel>
+    </owl:NamedIndividual>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#Seminar -->
+
+    <owl:NamedIndividual rdf:about="https://campus-pulse.ufp.pt/ontology#Seminar">
+        <rdf:type rdf:resource="https://campus-pulse.ufp.pt/ontology#EventCategory"/>
+        <skos:definition xml:lang="en">An academic session focused on discussion and learning.</skos:definition>
+        <skos:prefLabel xml:lang="en">Seminar</skos:prefLabel>
+    </owl:NamedIndividual>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#Social -->
+
+    <owl:NamedIndividual rdf:about="https://campus-pulse.ufp.pt/ontology#Social">
+        <rdf:type rdf:resource="https://campus-pulse.ufp.pt/ontology#EventCategory"/>
+        <skos:definition xml:lang="en">An event encouraging social interaction.</skos:definition>
+        <skos:prefLabel xml:lang="en">Social</skos:prefLabel>
+    </owl:NamedIndividual>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#Talk -->
+
+    <owl:NamedIndividual rdf:about="https://campus-pulse.ufp.pt/ontology#Talk">
+        <rdf:type rdf:resource="https://campus-pulse.ufp.pt/ontology#EventCategory"/>
+        <skos:definition xml:lang="en">A presentation delivered to an audience.</skos:definition>
+        <skos:prefLabel xml:lang="en">Talk</skos:prefLabel>
+    </owl:NamedIndividual>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#Teamwork -->
+
+    <owl:NamedIndividual rdf:about="https://campus-pulse.ufp.pt/ontology#Teamwork">
+        <rdf:type rdf:resource="https://campus-pulse.ufp.pt/ontology#SoftSkill"/>
+        <rdfs:label xml:lang="en">Teamwork</rdfs:label>
+    </owl:NamedIndividual>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#Web3 -->
+
+    <owl:NamedIndividual rdf:about="https://campus-pulse.ufp.pt/ontology#Web3">
+        <rdf:type rdf:resource="https://campus-pulse.ufp.pt/ontology#Topic"/>
+        <cp:topicLabel>Web 3.0</cp:topicLabel>
+        <skos:prefLabel xml:lang="en">Web 3.0</skos:prefLabel>
+    </owl:NamedIndividual>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/ontology#Workshop -->
+
+    <owl:NamedIndividual rdf:about="https://campus-pulse.ufp.pt/ontology#Workshop">
+        <rdf:type rdf:resource="https://campus-pulse.ufp.pt/ontology#EventCategory"/>
+        <skos:definition xml:lang="en">A practical learning session.</skos:definition>
+        <skos:prefLabel xml:lang="en">Workshop</skos:prefLabel>
+    </owl:NamedIndividual>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/users/usr_vitor -->
+
+    <owl:NamedIndividual rdf:about="https://campus-pulse.ufp.pt/users/usr_vitor">
+        <rdf:type rdf:resource="https://campus-pulse.ufp.pt/ontology#Participant"/>
+        <cp:attended rdf:resource="https://campus-pulse.ufp.pt/events/evt-sparql"/>
+        <cp:hasInterest rdf:resource="https://campus-pulse.ufp.pt/ontology#SemanticWeb"/>
+        <cp:hasInterest rdf:resource="https://campus-pulse.ufp.pt/ontology#Web3"/>
+        <cp:hasSkill rdf:resource="https://campus-pulse.ufp.pt/ontology#RDFModelling"/>
+        <cp:userName>Vítor Carvalho</cp:userName>
+    </owl:NamedIndividual>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/venues/auditorium-a -->
+
+    <owl:NamedIndividual rdf:about="https://campus-pulse.ufp.pt/venues/auditorium-a">
+        <rdf:type rdf:resource="https://campus-pulse.ufp.pt/ontology#Venue"/>
+        <schema:name>Auditorium A</schema:name>
+    </owl:NamedIndividual>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/venues/building-d-room-2-14 -->
+
+    <owl:NamedIndividual rdf:about="https://campus-pulse.ufp.pt/venues/building-d-room-2-14">
+        <rdf:type rdf:resource="https://campus-pulse.ufp.pt/ontology#Venue"/>
+        <schema:name>Building D, Room 2.14</schema:name>
+    </owl:NamedIndividual>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/venues/lab-3 -->
+
+    <owl:NamedIndividual rdf:about="https://campus-pulse.ufp.pt/venues/lab-3">
+        <rdf:type rdf:resource="https://campus-pulse.ufp.pt/ontology#Venue"/>
+        <schema:name>Lab 3</schema:name>
+    </owl:NamedIndividual>
+    
+
+
+    <!-- https://campus-pulse.ufp.pt/venues/main-hall -->
+
+    <owl:NamedIndividual rdf:about="https://campus-pulse.ufp.pt/venues/main-hall">
+        <rdf:type rdf:resource="https://campus-pulse.ufp.pt/ontology#Venue"/>
+        <schema:name>Main Hall</schema:name>
+    </owl:NamedIndividual>
+    
+
+
+    <!-- 
+    ///////////////////////////////////////////////////////////////////////////////////////
+    //
+    // General axioms
+    //
+    ///////////////////////////////////////////////////////////////////////////////////////
+     -->
+
+    <rdf:Description>
+        <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#AllDifferent"/>
+        <owl:distinctMembers rdf:parseType="Collection">
+            <rdf:Description rdf:about="https://campus-pulse.ufp.pt/ontology#Advanced"/>
+            <rdf:Description rdf:about="https://campus-pulse.ufp.pt/ontology#Beginner"/>
+            <rdf:Description rdf:about="https://campus-pulse.ufp.pt/ontology#Intermediate"/>
+        </owl:distinctMembers>
+    </rdf:Description>
+</rdf:RDF>
+
+
+
+<!-- Generated by the OWL API (version 4.5.29.2024-05-13T12:11:03Z) https://github.com/owlcs/owlapi -->
+

@@ -12,6 +12,7 @@ import (
 const Prefixes = `
 PREFIX cp: <https://campus-pulse.ufp.pt/ontology#>
 PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 `
 
 // Q1: "Which events match this student's interests?" — the recommendation driver.
@@ -19,7 +20,9 @@ func RecommendationsForUser(userURI string) string {
 	return Prefixes + fmt.Sprintf(`
 SELECT DISTINCT ?event ?title ?topicLabel WHERE {
   <%s> cp:hasInterest ?interest .
-  ?event a cp:Event ; cp:hasTopic ?interest ; cp:eventTitle ?title .
+  ?event a cp:Event ;
+         cp:hasTopic/cp:isSubTopicOf* ?interest ;
+         cp:eventTitle ?title .
   ?interest cp:topicLabel ?topicLabel .
 } ORDER BY ?title
 `, userURI)
@@ -116,4 +119,70 @@ SELECT DISTINCT ?event ?title ?previous ?previousTitle ?reason WHERE {
     }
 }
 ORDER BY ?title ?previousTitle ?reason`, userURI, today)
+}
+
+// CQ6: Which skills has a participant been exposed to through attendance?
+func SkillsFromAttendance(userURI string) string {
+	return Prefixes + fmt.Sprintf(`
+SELECT DISTINCT ?skill ?skillLabel ?event ?title WHERE {
+    <%s> cp:attended ?event .
+    ?event cp:teachesSkill ?skill ;
+           cp:eventTitle ?title .
+    ?skill rdfs:label ?skillLabel .
+    FILTER(LANGMATCHES(LANG(?skillLabel), "en"))
+}
+ORDER BY ?skillLabel ?title`, userURI)
+}
+
+// CQ7: Retrieve direct and indirect prerequisites for an event.
+func EventPrerequisites(eventURI, userURI string) string {
+	return Prefixes + fmt.Sprintf(`
+SELECT DISTINCT ?skill ?skillLabel ?direct ?known WHERE {
+    VALUES ?event { <%s> }
+    VALUES ?student { <%s> }
+
+    ?event cp:requiresSkill/cp:requiresPriorSkill* ?skill .
+    ?skill rdfs:label ?skillLabel .
+
+    FILTER(LANGMATCHES(LANG(?skillLabel), "en"))
+
+    BIND(EXISTS {
+        ?event cp:requiresSkill ?skill .
+    } AS ?direct)
+
+    BIND(EXISTS {
+        ?student cp:hasSkill ?skill .
+    } AS ?known)
+}
+ORDER BY DESC(?direct) ?skillLabel`, eventURI, userURI)
+}
+
+// CQ8: Classify events using their difficulty and learning objectives.
+func EventClassifications(eventURI string) string {
+	return Prefixes + fmt.Sprintf(`
+SELECT DISTINCT ?classification ?label WHERE {
+    VALUES ?event { <%s> }
+    ?event a cp:Event .
+
+    {
+        VALUES (?level ?classification) {
+            (cp:Beginner cp:BeginnerEvent)
+            (cp:Intermediate cp:IntermediateEvent)
+            (cp:Advanced cp:AdvancedEvent)
+        }
+
+        ?event cp:hasDifficulty ?level .
+    }
+    UNION
+    {
+        ?event cp:teachesSkill ?skill .
+        ?skill a/rdfs:subClassOf* cp:TechnicalSkill .
+
+        BIND(cp:TechnicalLearningEvent AS ?classification)
+    }
+
+    ?classification rdfs:label ?label .
+    FILTER(LANGMATCHES(LANG(?label), "en"))
+}
+ORDER BY ?label`, eventURI)
 }

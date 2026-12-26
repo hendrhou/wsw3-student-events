@@ -45,6 +45,9 @@ func RegisterRoutes(r *gin.Engine, h *Handlers) {
 	authed.GET("/api/recommendations/events/:id/category", h.sameCategory)
 	authed.GET("/api/recommendations/events/:id/topics", h.sharedTopics)
 	authed.GET("/api/recommendations/me/attendance", h.attendanceRecommendations)
+	authed.GET("/api/recommendations/me/skills", h.skillsFromAttendance)
+	authed.GET("/api/recommendations/events/:id/prerequisites", h.eventPrerequisites)
+	authed.GET("/api/recommendations/events/:id/classifications", h.eventClassifications)
 
 	// Service-to-service ingestion (compose network only; not routed by Kong)
 	r.POST("/internal/ingest/event", h.ingestEvent)

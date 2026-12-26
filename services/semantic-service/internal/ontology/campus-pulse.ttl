@@ -48,7 +48,7 @@ cp:RDF              a cp:Topic ; cp:topicLabel "RDF" .
 @prefix schema: <https://schema.org/> .
 @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
 
-cp:Ontology owl:versionInfo "2026-27, class 08, OWL reasoning" .
+cp:Ontology owl:versionInfo "2026-27, advanced OWL reasoning" .
 
 # ---------- Class hierarchy ----------
 cp:Event rdfs:subClassOf schema:Event ;
@@ -217,4 +217,277 @@ cp:WorkshopEvent owl:equivalentClass [
             owl:hasValue cp:Workshop
         ]
     )
+] .
+
+
+# ---------- Advanced reasoning: topic property chain ----------
+
+cp:hasBroaderTopic a owl:ObjectProperty ;
+    rdfs:domain cp:Event ;
+    rdfs:range cp:Topic ;
+    rdfs:label "has broader topic"@en ;
+    rdfs:comment "Infers broader topics covered indirectly by an event."@en ;
+    owl:propertyChainAxiom (
+        cp:hasTopic
+        cp:isSubTopicOf
+    ) .
+
+
+# ---------- Advanced reasoning: semantic interest matching ----------
+
+cp:interestOf a owl:ObjectProperty ;
+    owl:inverseOf cp:hasInterest ;
+    rdfs:domain cp:Topic ;
+    rdfs:range cp:Participant ;
+    rdfs:label "interest of"@en ;
+    rdfs:comment "Identifies participants interested in a topic."@en .
+
+cp:matchesInterest a owl:ObjectProperty ;
+    rdfs:domain cp:Event ;
+    rdfs:range cp:Participant ;
+    rdfs:label "matches interest"@en ;
+    rdfs:comment "Relates events to participants through direct or broader topic interests."@en ;
+    owl:propertyChainAxiom (
+        cp:hasTopic
+        cp:interestOf
+    ) ;
+    owl:propertyChainAxiom (
+        cp:hasBroaderTopic
+        cp:interestOf
+    ) .
+
+
+# ---------- Advanced ontology: skill hierarchy ----------
+
+cp:Skill a owl:Class ;
+    rdfs:label "Skill"@en ;
+    rdfs:comment "A capability that a participant can develop through learning or practice."@en .
+
+cp:TechnicalSkill a owl:Class ;
+    rdfs:subClassOf cp:Skill ;
+    rdfs:label "Technical skill"@en ;
+    rdfs:comment "A capability related to technical knowledge and practice."@en .
+
+cp:SoftSkill a owl:Class ;
+    rdfs:subClassOf cp:Skill ;
+    rdfs:label "Soft skill"@en ;
+    rdfs:comment "An interpersonal or transferable capability."@en .
+
+cp:SemanticWebSkill a owl:Class ;
+    rdfs:subClassOf cp:TechnicalSkill ;
+    rdfs:label "Semantic Web skill"@en ;
+    rdfs:comment "A technical capability related to Semantic Web technologies."@en .
+
+# ---------- Skill individuals ----------
+
+cp:RDFModelling a cp:SemanticWebSkill ;
+    rdfs:label "RDF modelling"@en .
+
+cp:SPARQLQuerying a cp:SemanticWebSkill ;
+    rdfs:label "SPARQL querying"@en .
+
+cp:OntologyDesign a cp:SemanticWebSkill ;
+    rdfs:label "Ontology design"@en .
+
+cp:Teamwork a cp:SoftSkill ;
+    rdfs:label "Teamwork"@en .
+
+cp:Communication a cp:SoftSkill ;
+    rdfs:label "Communication"@en .
+
+
+# ---------- Advanced ontology: skill relationships ----------
+
+cp:teachesSkill a owl:ObjectProperty ;
+    rdfs:domain cp:Event ;
+    rdfs:range cp:Skill ;
+    rdfs:label "teaches skill"@en ;
+    rdfs:comment "Identifies a skill addressed by an event."@en .
+
+cp:requiresSkill a owl:ObjectProperty ;
+    rdfs:domain cp:Event ;
+    rdfs:range cp:Skill ;
+    rdfs:label "requires skill"@en ;
+    rdfs:comment "Identifies a prerequisite skill for an event."@en .
+
+cp:hasSkill a owl:ObjectProperty ;
+    rdfs:domain cp:Participant ;
+    rdfs:range cp:Skill ;
+    rdfs:label "has skill"@en ;
+    rdfs:comment "Identifies a skill known to be possessed by a participant."@en .
+
+cp:exposedToSkill a owl:ObjectProperty ;
+    rdfs:domain cp:Participant ;
+    rdfs:range cp:Skill ;
+    rdfs:label "exposed to skill"@en ;
+    rdfs:comment "Infers exposure to a skill through confirmed event attendance."@en ;
+    owl:propertyChainAxiom (
+        cp:attended
+        cp:teachesSkill
+    ) .
+
+
+# ---------- Advanced ontology: difficulty levels ----------
+
+cp:DifficultyLevel a owl:Class ;
+    rdfs:label "Difficulty level"@en ;
+    rdfs:comment "The pedagogical difficulty of an event."@en .
+
+cp:Beginner a cp:DifficultyLevel ;
+    rdfs:label "Beginner"@en .
+
+cp:Intermediate a cp:DifficultyLevel ;
+    rdfs:label "Intermediate"@en .
+
+cp:Advanced a cp:DifficultyLevel ;
+    rdfs:label "Advanced"@en .
+
+cp:hasDifficulty a owl:ObjectProperty ;
+    rdfs:domain cp:Event ;
+    rdfs:range cp:DifficultyLevel ;
+    rdfs:label "has difficulty"@en ;
+    rdfs:comment "Identifies the pedagogical difficulty of an event."@en .
+
+# ---------- Skill prerequisite hierarchy ----------
+
+cp:requiresPriorSkill a owl:ObjectProperty, owl:TransitiveProperty ;
+    rdfs:domain cp:Skill ;
+    rdfs:range cp:Skill ;
+    rdfs:label "requires prior skill"@en ;
+    rdfs:comment "Relates a skill to another skill needed beforehand."@en .
+
+cp:SPARQLQuerying cp:requiresPriorSkill cp:RDFModelling .
+cp:OntologyDesign cp:requiresPriorSkill cp:SPARQLQuerying .
+
+cp:requiresIndirectSkill a owl:ObjectProperty ;
+    rdfs:domain cp:Event ;
+    rdfs:range cp:Skill ;
+    rdfs:label "requires indirect skill"@en ;
+    rdfs:comment "Infers indirect prerequisites of an event."@en ;
+    owl:propertyChainAxiom (
+        cp:requiresSkill
+        cp:requiresPriorSkill
+    ) .
+
+
+# ---------- Advanced ontology: defined event classes ----------
+
+cp:BeginnerEvent a owl:Class ;
+    rdfs:subClassOf cp:Event ;
+    rdfs:label "Beginner event"@en ;
+    rdfs:comment "An event classified at beginner difficulty."@en ;
+    owl:equivalentClass [
+        a owl:Class ;
+        owl:intersectionOf (
+            cp:Event
+            [
+                a owl:Restriction ;
+                owl:onProperty cp:hasDifficulty ;
+                owl:hasValue cp:Beginner
+            ]
+        )
+    ] .
+
+cp:IntermediateEvent a owl:Class ;
+    rdfs:subClassOf cp:Event ;
+    rdfs:label "Intermediate event"@en ;
+    rdfs:comment "An event classified at intermediate difficulty."@en ;
+    owl:equivalentClass [
+        a owl:Class ;
+        owl:intersectionOf (
+            cp:Event
+            [
+                a owl:Restriction ;
+                owl:onProperty cp:hasDifficulty ;
+                owl:hasValue cp:Intermediate
+            ]
+        )
+    ] .
+
+cp:AdvancedEvent a owl:Class ;
+    rdfs:subClassOf cp:Event ;
+    rdfs:label "Advanced event"@en ;
+    rdfs:comment "An event classified at advanced difficulty."@en ;
+    owl:equivalentClass [
+        a owl:Class ;
+        owl:intersectionOf (
+            cp:Event
+            [
+                a owl:Restriction ;
+                owl:onProperty cp:hasDifficulty ;
+                owl:hasValue cp:Advanced
+            ]
+        )
+    ] .
+
+cp:TechnicalLearningEvent a owl:Class ;
+    rdfs:subClassOf cp:Event ;
+    rdfs:label "Technical learning event"@en ;
+    rdfs:comment "An event teaching at least one technical skill."@en ;
+    owl:equivalentClass [
+        a owl:Class ;
+        owl:intersectionOf (
+            cp:Event
+            [
+                a owl:Restriction ;
+                owl:onProperty cp:teachesSkill ;
+                owl:someValuesFrom cp:TechnicalSkill
+            ]
+        )
+    ] .
+
+
+# ---------- Advanced ontology: disjointness ----------
+
+cp:TechnicalSkill owl:disjointWith cp:SoftSkill .
+
+cp:Skill owl:disjointWith cp:Topic .
+
+cp:BeginnerEvent owl:disjointWith
+    cp:IntermediateEvent, cp:AdvancedEvent .
+
+cp:IntermediateEvent owl:disjointWith cp:AdvancedEvent .
+
+# ---------- Distinct difficulty individuals ----------
+
+[] a owl:AllDifferent ;
+    owl:distinctMembers (
+        cp:Beginner
+        cp:Intermediate
+        cp:Advanced
+    ) .
+
+# ---------- Difficulty constraints ----------
+
+cp:hasDifficulty a owl:FunctionalProperty .
+
+cp:DifficultyLevel owl:equivalentClass [
+    a owl:Class ;
+    owl:oneOf (
+        cp:Beginner
+        cp:Intermediate
+        cp:Advanced
+    )
+] .
+
+# ---------- Registration cardinality constraints ----------
+
+cp:Registration rdfs:subClassOf [
+    a owl:Restriction ;
+    owl:onProperty cp:registeredFor ;
+    owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+    owl:onClass cp:Event
+] , [
+    a owl:Restriction ;
+    owl:onProperty cp:registeredBy ;
+    owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+    owl:onClass cp:Participant
+] .
+
+# ---------- Universal restriction ----------
+
+cp:Event rdfs:subClassOf [
+    a owl:Restriction ;
+    owl:onProperty cp:requiresSkill ;
+    owl:allValuesFrom cp:Skill
 ] .
