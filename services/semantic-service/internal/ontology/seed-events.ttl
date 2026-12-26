@@ -99,3 +99,27 @@ cp:Web3 a cp:Topic ;
 
 cp:KnowledgeGraphs a cp:Topic ;
     skos:prefLabel "Knowledge Graphs"@en .
+
+
+# ---------- Advanced ontology: event learning objectives ----------
+
+event:evt-sparql
+    cp:teachesSkill cp:SPARQLQuerying ;
+    cp:requiresSkill cp:RDFModelling .
+
+event:evt-rdf-lab
+    cp:teachesSkill cp:RDFModelling, cp:OntologyDesign .
+
+event:evt-hackathon
+    cp:teachesSkill cp:Teamwork, cp:Communication .
+
+
+# ---------- Advanced ontology: event difficulty ----------
+
+event:evt-sparql cp:hasDifficulty cp:Intermediate .
+
+event:evt-rdf-lab cp:hasDifficulty cp:Beginner .
+
+event:evt-vc-talk cp:hasDifficulty cp:Beginner .
+
+event:evt-hackathon cp:hasDifficulty cp:Advanced .

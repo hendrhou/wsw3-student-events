@@ -105,7 +105,7 @@ func (h *Handlers) semanticSuggestions(
 		case "CQ1":
 			reason = row["topicLabel"]
 			explanation = fmt.Sprintf(
-				"Recommended because you follow %s and this event is tagged with it.", reason)
+				"Recommended because you follow %s and this event covers that topic or one of its subtopics.", reason)
 
 		case "CQ2":
 			reason = strings.TrimPrefix(
@@ -163,6 +163,122 @@ func (h *Handlers) semanticSuggestions(
 
 	if cq == "CQ1" && len(out) > 5 {
 		out = out[:5]
+	}
+
+	c.JSON(200, out)
+}
+
+func (h *Handlers) skillsFromAttendance(c *gin.Context) {
+	claims := authx.GetClaims(c)
+	ctx := c.Request.Context()
+
+	if !validResourceID(claims.UserID) {
+		httpx.BadRequest(c, "invalid user ID")
+		return
+	}
+
+	if err := h.syncAttendance(
+		ctx, claims.UserID, c.GetHeader("Authorization"),
+	); err != nil {
+		h.Logger.WarnContext(ctx,
+			"attendance synchronization failed", "error", err)
+		httpx.Abort(c, 502, "attendance history unavailable")
+		return
+	}
+
+	uri := "https://campus-pulse.ufp.pt/users/" + claims.UserID
+
+	rows, err := h.SPARQL.Select(
+		ctx, sparql.SkillsFromAttendance(uri),
+	)
+	if err != nil {
+		h.Logger.ErrorContext(ctx,
+			"skill query failed", "error", err)
+		httpx.Abort(c, 502, "skills unavailable")
+		return
+	}
+
+	out := []gin.H{}
+
+	for _, row := range rows {
+		out = append(out, gin.H{
+			"skillUri":   row["skill"],
+			"skillLabel": row["skillLabel"],
+			"eventUri":   row["event"],
+			"eventTitle": row["title"],
+		})
+	}
+
+	c.JSON(200, out)
+}
+
+func (h *Handlers) eventPrerequisites(c *gin.Context) {
+	claims := authx.GetClaims(c)
+	eventID := c.Param("id")
+	ctx := c.Request.Context()
+
+	if !validResourceID(eventID) || !validResourceID(claims.UserID) {
+		httpx.BadRequest(c, "invalid resource ID")
+		return
+	}
+
+	eventURI := "https://campus-pulse.ufp.pt/events/" + eventID
+	userURI := "https://campus-pulse.ufp.pt/users/" + claims.UserID
+
+	rows, err := h.SPARQL.Select(
+		ctx, sparql.EventPrerequisites(eventURI, userURI),
+	)
+
+	if err != nil {
+		h.Logger.ErrorContext(ctx,
+			"prerequisite query failed", "error", err)
+		httpx.Abort(c, 502, "prerequisites unavailable")
+		return
+	}
+
+	out := []gin.H{}
+
+	for _, row := range rows {
+		out = append(out, gin.H{
+			"skillUri":   row["skill"],
+			"skillLabel": row["skillLabel"],
+			"direct":     row["direct"] == "true" || row["direct"] == "1",
+			"known":      row["known"] == "true" || row["known"] == "1",
+		})
+	}
+
+	c.JSON(200, out)
+}
+
+func (h *Handlers) eventClassifications(c *gin.Context) {
+	eventID := c.Param("id")
+	ctx := c.Request.Context()
+
+	if !validResourceID(eventID) {
+		httpx.BadRequest(c, "invalid event ID")
+		return
+	}
+
+	eventURI := "https://campus-pulse.ufp.pt/events/" + eventID
+
+	rows, err := h.SPARQL.Select(
+		ctx, sparql.EventClassifications(eventURI),
+	)
+
+	if err != nil {
+		h.Logger.ErrorContext(ctx,
+			"classification query failed", "error", err)
+		httpx.Abort(c, 502, "classifications unavailable")
+		return
+	}
+
+	out := []gin.H{}
+
+	for _, row := range rows {
+		out = append(out, gin.H{
+			"classUri": row["classification"],
+			"label":    row["label"],
+		})
 	}
 
 	c.JSON(200, out)

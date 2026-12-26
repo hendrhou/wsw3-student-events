@@ -1,4 +1,4 @@
-﻿import re
+import re
 from pathlib import Path
 from rdflib import Graph
 
@@ -13,7 +13,7 @@ prefixes = re.search(r"const Prefixes = `([^`]+)`", source).group(1)
 
 cases = [
     ("RecommendationsForUser",
-     "https://campus-pulse.ufp.pt/users/usr_vitor", 2),
+     "https://campus-pulse.ufp.pt/users/usr_vitor", 3),
     ("SearchInterests", "sparql", 1),
     ("EventsByTopic",
      "https://campus-pulse.ufp.pt/ontology#LinkedData", 2),
@@ -32,6 +32,20 @@ for name, parameter, expected in cases:
 
     rows = list(graph.query(query))
     passed = len(rows) == expected
+
+    if name == "RecommendationsForUser":
+        expected_events = {
+            "evt-sparql",
+            "evt-vc-talk",
+            "evt-hackathon",
+        }
+        actual_events = {
+            str(row[0]).rsplit("/", 1)[-1]
+            for row in rows
+        }
+        passed = passed and actual_events == expected_events
+        print(f"Expected events: {expected_events}")
+        print(f"Actual events:   {actual_events}")
 
     print(f"\n[{'OK' if passed else 'MISS'}] {name}")
     print(f"Expected: {expected}, Actual: {len(rows)}")

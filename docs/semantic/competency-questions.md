@@ -1,11 +1,11 @@
-﻿# Semantic Competency Questions
+# Semantic Competency Questions
 
 ## 1. Objective
 
 Campus Pulse uses its RDF knowledge graph and SPARQL queries
 to provide explainable event recommendations.
 
-Four competency questions guide the semantic recommendation system.
+Eight competency questions guide the semantic recommendation system.
 
 ## 2. Competency questions
 
@@ -13,7 +13,7 @@ Four competency questions guide the semantic recommendation system.
 
 **Question:** Which events match a student's interests?
 
-- RDF properties: cp:hasInterest, cp:hasTopic
+- RDF properties: cp:hasInterest, cp:hasTopic, cp:isSubTopicOf
 - SPARQL function: RecommendationsForUser
 - Endpoint: GET /api/recommendations/me
 - Interface: Recommended for you
@@ -73,6 +73,79 @@ a category or a semantic topic with attended events.
 
 Past events and previously attended events are excluded.
 Events happening today are included.
+
+### CQ5 - Indirect interest recommendations
+
+**Question:** Which events match a student's interests
+through direct topics or their subtopics?
+
+- RDF properties: cp:hasTopic, cp:isSubTopicOf,
+  cp:hasInterest, cp:hasBroaderTopic, cp:matchesInterest
+- SPARQL function: RecommendationsForUser
+- Endpoint: GET /api/recommendations/me
+- Interface: Recommended for you
+
+Example: A student interested in Semantic Web receives
+UFP Hackathon 2026 because Linked Data is a subtopic
+of Semantic Web.
+
+The runtime query uses cp:hasTopic/cp:isSubTopicOf*.
+OWL property chains provide equivalent interest matching
+for the demonstrated inference scenarios.
+
+### CQ6 - Skills covered by attendance
+
+**Question:** Which skills were covered by events
+a student has attended?
+
+- RDF properties: cp:attended, cp:teachesSkill,
+  cp:exposedToSkill
+- SPARQL function: SkillsFromAttendance
+- Endpoint: GET /api/recommendations/me/skills
+- Interface: backend only
+
+Example: Attending Intro to SPARQL Workshop exposes
+the student to SPARQL querying.
+
+Attendance does not establish skill mastery.
+
+### CQ7 - Event prerequisites
+
+**Question:** Which direct and indirect skills are required
+for an event, and which are already declared by the student?
+
+- RDF properties: cp:requiresSkill, cp:requiresPriorSkill,
+  cp:requiresIndirectSkill, cp:hasSkill
+- SPARQL function: EventPrerequisites
+- Endpoint: GET /api/recommendations/events/:id/prerequisites
+- Interface: backend only
+
+Example: An event requiring Ontology Design indirectly
+requires SPARQL querying and RDF modelling.
+
+The query distinguishes direct prerequisites from indirect
+prerequisites and reports whether each skill is declared.
+
+A false known value means that the skill is not declared,
+not necessarily that the student lacks it.
+
+### CQ8 - Automatic event classifications
+
+**Question:** Which semantic classes describe an event
+according to its difficulty and the skills it teaches?
+
+- RDF properties: cp:hasDifficulty, cp:teachesSkill
+- OWL classes: BeginnerEvent, IntermediateEvent,
+  AdvancedEvent, TechnicalLearningEvent
+- SPARQL function: EventClassifications
+- Endpoint: GET /api/recommendations/events/:id/classifications
+- Interface: backend only
+
+Example: Intro to SPARQL Workshop is classified as both
+IntermediateEvent and TechnicalLearningEvent.
+
+The runtime query reproduces these classification patterns
+using explicit metadata and subclass paths.
 
 ## 3. Architecture
 
@@ -141,4 +214,25 @@ From the services directory:
 - Historical seed dates require controlled dates for CQ4 tests.
 - Live Kong and Fuseki integration validation is pending CI.
 - Local Docker rebuilds were deferred due to limited disk space.
-- Recommendations use explicit semantic relations, not OWL inference.
+- Runtime recommendations use explicit graph relations and SPARQL property paths. OWL reasoning is demonstrated offline.
+
+
+## 8. Advanced ontology validation
+
+- Advanced OWL reasoning: 18/18
+- Advanced SPARQL checks: 24/24
+- OWL constraint checks: 3/3
+- Total permanent Python checks: 100/100
+
+Run from the repository root:
+
+    python docs/semantic/check_advanced_reasoning.py
+    python docs/semantic/check_advanced_sparql.py
+    python docs/semantic/check_advanced_constraints.py
+
+CQ6, CQ7 and CQ8 are implemented at backend level.
+Their dedicated frontend integration and live metadata
+ingestion remain future work.
+
+The advanced extension uses demonstration metadata and
+synthetic test data. Live Fuseki integration remains pending.
